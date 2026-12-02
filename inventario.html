@@ -24,7 +24,7 @@
       <header class="topbar"><div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div><div class="topbar-date" id="today-label"></div><div class="bcv-rate" role="status" aria-live="polite" title="Tipo de cambio oficial publicado por BCV"><span class="bcv-symbol">Bs</span><span class="bcv-rate-copy"><span class="bcv-label">TASA BCV · USD</span><strong id="bcv-rate-value">Consultando...</strong></span><span id="bcv-rate-updated" class="bcv-rate-updated">Actualizando</span></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar al modo oscuro" title="Cambiar al modo oscuro"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Oscuro</span></button><div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div></header>
       <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
       <section class="page-section">
-        <div class="page-heading"><div><p class="eyebrow">EXISTENCIAS ACTUALES</p><h1>Inventario de materia prima.</h1><p class="subheading">Consulta tus ingredientes, cantidades y niveles de alerta.</p></div><a class="button button-primary" href="movimientos.html">＋ Registrar compra</a></div>
+        <div class="page-heading"><div><p class="eyebrow">EXISTENCIAS ACTUALES</p><h1>Inventario de materia prima.</h1><p class="subheading">Consulta tus ingredientes, cantidades y niveles de alerta.</p></div><button id="open-restock-dialog" class="button button-primary" type="button">＋ Reponer inventario</button></div>
         <div id="app-message" class="notice hidden" role="status"></div>
         <article class="panel inventory-panel">
           <div class="panel-heading inventory-heading"><div><p class="eyebrow">DESPENSA</p><h2>Productos registrados</h2></div><div class="table-tools"><input id="inventory-search" class="search-input" type="search" placeholder="Buscar producto..." aria-label="Buscar producto"><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select></div></div>
@@ -47,6 +47,19 @@
             <button class="button button-outline field-wide" type="submit">＋ Agregar producto al inventario</button>
           </form>
         </article>
+        <dialog id="restock-dialog" class="restock-dialog" aria-labelledby="restock-title">
+          <article class="form-panel restock-card">
+            <div class="panel-heading"><div><p class="eyebrow">ENTRADA DE EXISTENCIAS</p><h2 id="restock-title">Registrar compra</h2></div><button id="close-restock-dialog" class="dialog-close" type="button" aria-label="Cerrar ventana">×</button></div>
+            <p class="form-intro">Añade una entrega al inventario. Cada compra registra un lote y su fecha de caducidad.</p>
+            <div id="stock-form-message" class="form-status notice hidden" role="status" aria-live="polite"></div>
+            <form id="stock-form" class="form-grid">
+              <label class="field field-wide">Producto<select id="stock-product" required><option value="">Selecciona un producto</option></select></label>
+              <label class="field">Cantidad recibida<input id="stock-quantity" type="number" min="0.001" step="any" placeholder="Ej. 12" required></label>
+              <label class="field">Fecha de caducidad<input id="stock-expiry" type="date"></label>
+              <button class="button button-primary field-wide" type="submit">＋ Registrar compra</button>
+            </form>
+          </article>
+        </dialog>
         <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>
       </section>
     </main>

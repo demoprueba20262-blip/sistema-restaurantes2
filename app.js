@@ -92,13 +92,13 @@
     }
   }
 
-  function showMessage(text, kind) {
+  function showMessage(text, kind, shouldScroll) {
     const el = byId("app-message");
     if (!el) return;
     el.textContent = text;
     el.className = "notice " + (kind || "");
     el.classList.remove("hidden");
-    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (shouldScroll !== false) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     window.setTimeout(function () { el.classList.add("hidden"); }, 7000);
   }
 
@@ -327,11 +327,19 @@
       try {
         const successMessage = await action();
         form.reset();
-        showFormMessage(formId, successMessage || "Guardado correctamente.", "success");
+        const dialog = form.closest("dialog");
+        if (dialog && dialog.open) {
+          dialog.close();
+          showMessage(successMessage || "Guardado correctamente.", "success", false);
+        } else {
+          showFormMessage(formId, successMessage || "Guardado correctamente.", "success");
+        }
         try {
           await loadData();
         } catch (error) {
-          showFormMessage(formId, "El producto se guardó, pero no se pudo actualizar la lista: " + error.message, "error");
+          const refreshError = "El cambio se guardó, pero no se pudo actualizar la lista: " + error.message;
+          if (dialog) showMessage(refreshError, "error", false);
+          else showFormMessage(formId, refreshError, "error");
         }
       } catch (error) {
         const details = error.message || "No se pudo completar la operación.";
@@ -343,6 +351,22 @@
         button.disabled = false;
         button.textContent = originalButtonText;
       }
+    });
+  }
+
+  function bindRestockDialog() {
+    const dialog = byId("restock-dialog");
+    const openButton = byId("open-restock-dialog");
+    const closeButton = byId("close-restock-dialog");
+    if (!dialog || !openButton || !closeButton) return;
+    openButton.addEventListener("click", function () {
+      const message = byId("stock-form-message");
+      if (message) message.classList.add("hidden");
+      dialog.showModal();
+    });
+    closeButton.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
     });
   }
 
@@ -391,6 +415,7 @@
       if (result.error) showMessage(result.error.message, "error");
       else window.location.replace("login.html");
     });
+    bindRestockDialog();
 
     bindForm("product-form", async function () {
       const yellow = Number(byId("product-yellow").value);

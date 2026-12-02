@@ -245,6 +245,13 @@ tbody tr:hover { background: rgba(226, 161, 79, .055); }
 .theme-toggle:hover { transform: translateY(-1px); border-color: #c78770; }
 .theme-toggle span:first-child { color: var(--orange); font-size: 15px; }
 .theme-toggle:disabled { opacity: .7; cursor: wait; }
+.restock-dialog { width: min(700px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgba(0, 0, 0, .28); }
+.restock-dialog[open] { animation: restock-enter .18s ease-out; }
+.restock-dialog::backdrop { background: rgba(15, 12, 10, .68); backdrop-filter: blur(5px); }
+.restock-card { padding: 24px; border: 0; border-radius: inherit; background: var(--paper); box-shadow: none; }
+.dialog-close { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 0; border-radius: 10px; background: #fbefe8; color: var(--terracotta); font-size: 22px; line-height: 1; cursor: pointer; transition: background .2s, transform .2s; }
+.dialog-close:hover { transform: rotate(90deg); background: #f5dfd3; }
+@keyframes restock-enter { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -329,6 +336,10 @@ tbody tr:hover { background: rgba(226, 161, 79, .055); }
 :root[data-theme="dark"] .empty-note { color: #aa9b90; }
 :root[data-theme="dark"] .button-outline,
 :root[data-theme="dark"] .theme-toggle { border-color: #55453b; background: #29231f; color: #f1e5da; }
+:root[data-theme="dark"] .restock-dialog,
+:root[data-theme="dark"] .restock-card { border-color: #493d35; background: var(--paper); color: var(--ink); }
+:root[data-theme="dark"] .dialog-close { background: #3b2822; color: #ed967c; }
+:root[data-theme="dark"] .dialog-close:hover { background: #4a3028; }
 :root[data-theme="dark"] .button-outline:hover,
 :root[data-theme="dark"] .theme-toggle:hover { border-color: #bd7965; background: #352922; }
 :root[data-theme="dark"] .notice { border-color: #684536; background: #352720; color: #f0b396; }
@@ -352,6 +363,7 @@ tbody tr:hover { background: rgba(226, 161, 79, .055); }
   .theme-toggle { width: 34px; min-width: 34px; height: 34px; padding: 0; }
   .theme-toggle span:last-child { display: none; }
   .page-section { padding-top: 27px; }
+  .restock-card { padding: 19px; }
 }
 
 @media (max-width: 900px) {
