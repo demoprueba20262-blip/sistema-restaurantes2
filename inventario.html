@@ -39,9 +39,11 @@
             <label class="field">Categoría<select id="product-category" required><option value="vegetales">Vegetales</option><option value="lacteos">Lácteos</option><option value="carnes">Carnes y proteínas</option><option value="granos">Granos y cereales</option><option value="condimentos">Condimentos</option><option value="otros">Otros</option></select></label>
             <label class="field">Unidad<input id="product-unit" type="text" maxlength="20" placeholder="kg, L, piezas..." required></label>
             <label class="field">Stock ideal<input id="product-target" type="number" min="0.001" step="any" value="10" required></label>
+            <label class="field">Cantidad inicial<input id="product-initial-quantity" type="number" min="0" step="any" value="0" required></label>
+            <label class="field">Caducidad de la cantidad inicial<input id="product-expiry" type="date"></label>
             <label class="field">Alerta amarilla (%)<input id="product-yellow" type="number" min="1" max="99" value="50" required></label>
             <label class="field">Alerta roja (%)<input id="product-red" type="number" min="0" max="98" value="20" required></label>
-            <button class="button button-outline field-wide" type="submit">＋ Agregar producto</button>
+            <button class="button button-outline field-wide" type="submit">＋ Agregar producto al inventario</button>
           </form>
         </article>
         <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>

@@ -370,18 +370,27 @@
     bindForm("product-form", async function () {
       const yellow = Number(byId("product-yellow").value);
       const red = Number(byId("product-red").value);
+      const initialQuantity = Number(byId("product-initial-quantity").value);
+      const expirationDate = byId("product-expiry").value || null;
       if (red >= yellow) throw new Error("El porcentaje rojo debe ser menor que el porcentaje amarillo.");
-      const result = await state.client.from("ingredients").insert({
-        name: byId("product-name").value.trim(),
-        category: byId("product-category").value,
-        unit: byId("product-unit").value.trim(),
-        target_quantity: Number(byId("product-target").value),
-        warning_percent: yellow,
-        critical_percent: red,
-        on_hand: 0
+      if (initialQuantity < 0) throw new Error("La cantidad inicial no puede ser negativa.");
+      if (expirationDate && initialQuantity <= 0) {
+        throw new Error("Ingresa una cantidad inicial mayor que cero para guardar su fecha de caducidad.");
+      }
+      const result = await state.client.rpc("create_ingredient_with_stock", {
+        p_name: byId("product-name").value.trim(),
+        p_category: byId("product-category").value,
+        p_unit: byId("product-unit").value.trim(),
+        p_target_quantity: Number(byId("product-target").value),
+        p_warning_percent: yellow,
+        p_critical_percent: red,
+        p_quantity: initialQuantity,
+        p_expires_at: expirationDate
       });
       if (result.error) throw result.error;
-      showMessage("Producto agregado. Registra una compra para ingresar existencias.", "success");
+      showMessage(initialQuantity > 0
+        ? "Producto agregado con su cantidad inicial y lote de inventario."
+        : "Producto agregado. Puedes registrar existencias desde Movimientos.", "success");
     });
 
     bindForm("stock-form", async function () {

@@ -22,6 +22,7 @@ En Supabase, abre **SQL Editor** y ejecuta estos archivos **uno por uno y en est
 3. `sql/03-funcion-compras.sql` — registra compras, incrementa existencias y guarda la caducidad del lote.
 4. `sql/04-funcion-ventas.sql` — descuenta los ingredientes de la receta al registrar ventas.
 5. `sql/05-preferencias-tema.sql` — habilita el modo claro/oscuro y guarda la preferencia por cuenta. Si ya configuraste los primeros cuatro, ejecuta este archivo también.
+6. `sql/06-funcion-nuevo-producto.sql` — permite crear productos con stock inicial y fecha de caducidad en una sola operación.
 
 Después, en **Project Settings → API**, copia la URL del proyecto y la clave pública (`anon` o `publishable`) en `supabase-config.js`. Nunca uses la clave `service_role` en el navegador.
 
@@ -32,7 +33,7 @@ Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No s
 ## Uso
 
 1. Abre `login.html`, crea una cuenta e inicia sesión. Si está habilitada la confirmación de correo, confirma el mensaje recibido.
-2. En `inventario.html`, registra cada ingrediente con su categoría, unidad, stock ideal y porcentajes de alerta.
+2. En `inventario.html`, registra cada ingrediente con su categoría, unidad, stock ideal, cantidad inicial opcional y la caducidad de ese lote.
 3. En `movimientos.html`, registra las compras y la fecha de caducidad. Cada compra crea un lote independiente.
 4. En `recetas.html`, registra platillos y asocia sus ingredientes con la cantidad necesaria por porción. Registra las ventas para que el sistema descuente el inventario automáticamente, consumiendo primero los lotes con fecha de caducidad más próxima.
 5. Consulta el panel `resumen.html` para ver las alertas de stock, la gráfica de los cinco productos que requieren más atención y los lotes que vencen en siete días o menos.
