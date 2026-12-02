@@ -37,3 +37,5 @@ Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No s
 5. Consulta el panel `resumen.html` para ver las alertas de stock, la gráfica de los cinco productos que requieren más atención y los lotes que vencen en siete días o menos.
 
 Los niveles amarillo y rojo se calculan respecto al stock ideal configurado para cada ingrediente. Las cantidades se expresan en la unidad registrada del producto.
+
+La barra superior consulta la tasa oficial USD/bolívar de DolarApi (fuente oficial BCV) y vuelve a comprobarla cada cinco minutos. Si la fuente no está disponible, conserva el último valor recibido y muestra el estado de conexión.

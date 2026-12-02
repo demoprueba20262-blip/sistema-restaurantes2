@@ -19,6 +19,41 @@
   const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null };
   const byId = function (id) { return document.getElementById(id); };
 
+  async function updateBcvRate() {
+    const value = byId("bcv-rate-value");
+    const updated = byId("bcv-rate-updated");
+    const badge = document.querySelector(".bcv-rate");
+    if (!value || !updated || !badge) return;
+    try {
+      const response = await fetch("https://ve.dolarapi.com/v1/dolares/oficial", { cache: "no-store" });
+      if (!response.ok) throw new Error("La fuente de la tasa BCV no respondió.");
+      const data = await response.json();
+      const rate = Number(data.promedio || data.venta);
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error("La fuente devolvió una tasa inválida.");
+      value.textContent = new Intl.NumberFormat("es-VE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(rate);
+      value.textContent = "Bs. " + value.textContent;
+      const publishedAt = data.fechaActualizacion ? new Date(data.fechaActualizacion) : new Date();
+      const publishedLabel = Number.isNaN(publishedAt.getTime())
+        ? "Dato oficial"
+        : "Actualizada " + publishedAt.toLocaleDateString("es-VE", { day: "numeric", month: "short" });
+      updated.textContent = publishedLabel;
+      badge.title = "1 USD = " + value.textContent + " · " +
+        (Number.isNaN(publishedAt.getTime()) ? "Fuente oficial" : "Publicada " + publishedAt.toLocaleString("es-VE"));
+      badge.classList.remove("is-error", "is-stale");
+    } catch (error) {
+      badge.classList.add("is-stale");
+      updated.textContent = value.textContent === "Consultando..." ? "No disponible" : "Sin actualizar";
+      badge.title = error.message + " Se volverá a consultar automáticamente.";
+      if (value.textContent === "Consultando...") {
+        value.textContent = "No disponible";
+        badge.classList.add("is-error");
+      }
+    }
+  }
+
   function showMessage(text, kind) {
     const el = byId("app-message");
     if (!el) return;
@@ -248,6 +283,8 @@
   }
 
   async function start() {
+    updateBcvRate();
+    window.setInterval(updateBcvRate, 5 * 60 * 1000);
     if (!window.supabase || !config.url || !config.anonKey || config.url.indexOf("TU-PROYECTO") !== -1 || config.anonKey.indexOf("TU_CLAVE") !== -1) {
       showMessage("Configura la URL y la clave pública de Supabase en supabase-config.js. Ejecuta los SQL numerados en el orden indicado en README.md.", "error");
       return;
