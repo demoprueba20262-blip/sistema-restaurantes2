@@ -3,7 +3,23 @@
   const message = document.getElementById("login-message");
   const loginForm = document.getElementById("login-form");
   const loginButton = document.getElementById("login-button");
-  const signupButton = document.getElementById("signup-button");
+  const themeToggle = document.getElementById("login-theme-toggle");
+  const themeIcon = document.getElementById("login-theme-icon");
+  const themeLabel = document.getElementById("login-theme-label");
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.dataset.theme = isDark ? "dark" : "light";
+    themeToggle.setAttribute("aria-label", "Cambiar al modo " + (isDark ? "claro" : "oscuro"));
+    themeToggle.title = "Cambiar al modo " + (isDark ? "claro" : "oscuro");
+    themeIcon.textContent = isDark ? "☀" : "☾";
+    themeLabel.textContent = isDark ? "Claro" : "Oscuro";
+  }
+
+  applyTheme("light");
+  themeToggle.addEventListener("click", function () {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
 
   function showMessage(text, kind) {
     message.textContent = text;
@@ -42,24 +58,4 @@
     window.location.replace("resumen.html");
   });
 
-  signupButton.addEventListener("click", async function () {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-    if (!email || password.length < 6) {
-      showMessage("Escribe tu correo y una contraseña de al menos 6 caracteres para crear la cuenta.", "error");
-      return;
-    }
-    signupButton.disabled = true;
-    const result = await client.auth.signUp({ email: email, password: password });
-    signupButton.disabled = false;
-    if (result.error) {
-      showMessage(result.error.message, "error");
-      return;
-    }
-    if (result.data.session) {
-      window.location.replace("resumen.html");
-      return;
-    }
-    showMessage("Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión.", "success");
-  });
 }());
