@@ -34,6 +34,7 @@
         <article class="panel form-panel standalone-form">
           <div class="panel-heading"><div><p class="eyebrow">NUEVO INGREDIENTE</p><h2>Agregar producto al inventario</h2></div><span class="panel-icon">✦</span></div>
           <p class="form-intro">Define su categoría, unidad, stock ideal y los porcentajes de alerta.</p>
+          <div id="product-form-message" class="form-status notice hidden" role="status" aria-live="polite"></div>
           <form id="product-form" class="form-grid">
             <label class="field field-wide">Nombre del producto<input id="product-name" type="text" maxlength="100" placeholder="Ej. Tomate saladet" required></label>
             <label class="field">Categoría<select id="product-category" required><option value="vegetales">Vegetales</option><option value="lacteos">Lácteos</option><option value="carnes">Carnes y proteínas</option><option value="granos">Granos y cereales</option><option value="condimentos">Condimentos</option><option value="otros">Otros</option></select></label>

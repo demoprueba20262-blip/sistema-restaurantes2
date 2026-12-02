@@ -69,6 +69,7 @@ h2 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.2px; }
 .button-outline { border-color: #e7d8ce; background: #fffdfa; color: var(--terracotta); }
 .button-outline:hover { border-color: #c88670; background: #fff8f4; }
 .notice { margin-bottom: 18px; padding: 12px 15px; border: 1px solid #ebc7b4; border-radius: 7px; background: #fff4ed; color: #873e2c; font-size: 12px; line-height: 1.5; }
+.form-status { margin-bottom: 14px; }
 .notice.success { border-color: #bfddcf; background: #f0f8f3; color: #356a51; }
 .notice.error { border-color: #edc0b9; background: #fff1ef; color: #963b31; }
 

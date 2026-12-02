@@ -302,21 +302,44 @@
     }).join("");
   }
 
+  function showFormMessage(formId, text, kind) {
+    const message = byId(formId + "-message");
+    if (!message) {
+      showMessage(text, kind);
+      return;
+    }
+    message.textContent = text;
+    message.className = "form-status notice " + (kind || "");
+    message.classList.remove("hidden");
+  }
+
   function bindForm(formId, action) {
     const form = byId(formId);
     if (!form) return;
     const button = form.querySelector('button[type="submit"]');
+    const originalButtonText = button.textContent;
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       button.disabled = true;
+      button.textContent = "Guardando...";
       try {
-        await action();
+        const successMessage = await action();
         form.reset();
-        await loadData();
+        showFormMessage(formId, successMessage || "Guardado correctamente.", "success");
+        try {
+          await loadData();
+        } catch (error) {
+          showFormMessage(formId, "El producto se guardó, pero no se pudo actualizar la lista: " + error.message, "error");
+        }
       } catch (error) {
-        showMessage(error.message || "No se pudo completar la operación.", "error");
+        const details = error.message || "No se pudo completar la operación.";
+        const message = error.code === "PGRST202" || /could not find the function/i.test(details)
+          ? "Supabase no encuentra la función para agregar productos. Ejecuta sql/06-funcion-nuevo-producto.sql y vuelve a cargar la página."
+          : details;
+        showFormMessage(formId, message, "error");
       } finally {
         button.disabled = false;
+        button.textContent = originalButtonText;
       }
     });
   }
@@ -388,9 +411,9 @@
         p_expires_at: expirationDate
       });
       if (result.error) throw result.error;
-      showMessage(initialQuantity > 0
+      return initialQuantity > 0
         ? "Producto agregado con su cantidad inicial y lote de inventario."
-        : "Producto agregado. Puedes registrar existencias desde Movimientos.", "success");
+        : "Producto agregado. Puedes registrar existencias desde Movimientos.";
     });
 
     bindForm("stock-form", async function () {
@@ -400,13 +423,13 @@
         p_expires_at: byId("stock-expiry").value || null
       });
       if (result.error) throw result.error;
-      showMessage("Compra registrada y existencias actualizadas.", "success");
+      return "Compra registrada y existencias actualizadas.";
     });
 
     bindForm("dish-form", async function () {
       const result = await state.client.from("dishes").insert({ name: byId("dish-name").value.trim() });
       if (result.error) throw result.error;
-      showMessage("Platillo creado. Ahora agrega los ingredientes de su receta.", "success");
+      return "Platillo creado. Ahora agrega los ingredientes de su receta.";
     });
 
     bindForm("recipe-form", async function () {
@@ -416,7 +439,7 @@
         quantity_per_serving: Number(byId("recipe-quantity").value)
       }, { onConflict: "dish_id,ingredient_id" });
       if (result.error) throw result.error;
-      showMessage("Ingrediente guardado en la receta.", "success");
+      return "Ingrediente guardado en la receta.";
     });
 
     bindForm("sale-form", async function () {
@@ -425,7 +448,7 @@
         p_servings: Number(byId("sale-servings").value)
       });
       if (result.error) throw result.error;
-      showMessage("Venta registrada. El inventario se descontó según la receta.", "success");
+      return "Venta registrada. El inventario se descontó según la receta.";
     });
   }
 
