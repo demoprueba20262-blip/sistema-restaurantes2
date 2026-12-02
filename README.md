@@ -21,6 +21,7 @@ En Supabase, abre **SQL Editor** y ejecuta estos archivos **uno por uno y en est
 2. `sql/02-seguridad.sql` — configura los índices, permisos y seguridad de datos por usuario (RLS).
 3. `sql/03-funcion-compras.sql` — registra compras, incrementa existencias y guarda la caducidad del lote.
 4. `sql/04-funcion-ventas.sql` — descuenta los ingredientes de la receta al registrar ventas.
+5. `sql/05-preferencias-tema.sql` — habilita el modo claro/oscuro y guarda la preferencia por cuenta. Si ya configuraste los primeros cuatro, ejecuta este archivo también.
 
 Después, en **Project Settings → API**, copia la URL del proyecto y la clave pública (`anon` o `publishable`) en `supabase-config.js`. Nunca uses la clave `service_role` en el navegador.
 
@@ -39,3 +40,5 @@ Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No s
 Los niveles amarillo y rojo se calculan respecto al stock ideal configurado para cada ingrediente. Las cantidades se expresan en la unidad registrada del producto.
 
 La barra superior consulta la tasa oficial USD/bolívar de DolarApi (fuente oficial BCV) y vuelve a comprobarla cada cinco minutos. Si la fuente no está disponible, conserva el último valor recibido y muestra el estado de conexión.
+
+El botón de apariencia en la barra superior alterna entre modo claro y oscuro. La selección se guarda en Supabase por usuario, no en el almacenamiento local del navegador.

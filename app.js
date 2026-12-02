@@ -16,8 +16,46 @@
     condimentos: "🫙",
     otros: "🍽️"
   };
-  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null };
+  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null, theme: "light" };
   const byId = function (id) { return document.getElementById(id); };
+
+  function applyTheme(theme) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = state.theme;
+    const button = byId("theme-toggle");
+    const icon = byId("theme-icon");
+    const label = byId("theme-label");
+    const nextMode = state.theme === "dark" ? "claro" : "oscuro";
+    if (button) {
+      button.setAttribute("aria-label", "Cambiar al modo " + nextMode);
+      button.title = "Cambiar al modo " + nextMode;
+    }
+    if (icon) icon.textContent = state.theme === "dark" ? "☀" : "☾";
+    if (label) label.textContent = state.theme === "dark" ? "Claro" : "Oscuro";
+    if (byId("alerts-chart") && window.Chart) renderChart();
+  }
+
+  function bindThemeToggle() {
+    const button = byId("theme-toggle");
+    if (!button) return;
+    button.addEventListener("click", async function () {
+      const nextTheme = state.theme === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      button.disabled = true;
+      try {
+        const result = await state.client.from("user_preferences").upsert({
+          user_id: state.user.id,
+          theme: nextTheme
+        }, { onConflict: "user_id" });
+        if (result.error) throw result.error;
+        showMessage("Preferencia de apariencia guardada en tu cuenta.", "success");
+      } catch (error) {
+        showMessage("El tema cambió, pero no se pudo guardar en Supabase. Ejecuta sql/05-preferencias-tema.sql. " + error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
 
   async function updateBcvRate() {
     const value = byId("bcv-rate-value");
@@ -194,6 +232,7 @@
       .sort(function (a, b) {
         return stockInfo(a).percent / Number(a.critical_percent || 1) - stockInfo(b).percent / Number(b.critical_percent || 1);
       }).slice(0, 5);
+    const darkMode = state.theme === "dark";
     byId("chart-empty").classList.toggle("hidden", alerts.length > 0);
     if (state.chart) state.chart.destroy();
     state.chart = new window.Chart(canvas, {
@@ -212,8 +251,8 @@
         maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (context) { return context.raw + "% del stock ideal"; } } } },
         scales: {
-          x: { min: 0, max: 100, grid: { color: "#f1ece7" }, ticks: { callback: function (value) { return value + "%"; }, color: "#9b9088", font: { size: 9 } } },
-          y: { grid: { display: false }, ticks: { color: "#685d55", font: { size: 10 } } }
+          x: { min: 0, max: 100, grid: { color: darkMode ? "#403832" : "#f1ece7" }, ticks: { callback: function (value) { return value + "%"; }, color: darkMode ? "#b6a99e" : "#9b9088", font: { size: 9 } } },
+          y: { grid: { display: false }, ticks: { color: darkMode ? "#ddd0c5" : "#685d55", font: { size: 10 } } }
         }
       }
     });
@@ -303,6 +342,14 @@
     byId("user-email").textContent = state.user.email || "Cuenta";
     byId("user-avatar").textContent = (state.user.email || "C").charAt(0).toUpperCase();
     byId("today-label").textContent = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    bindThemeToggle();
+    const preferenceResult = await state.client.from("user_preferences").select("theme").eq("user_id", state.user.id).maybeSingle();
+    if (preferenceResult.error) {
+      applyTheme("light");
+      showMessage("No se pudo cargar tu tema guardado. Ejecuta sql/05-preferencias-tema.sql para habilitar esta opción.", "error");
+    } else {
+      applyTheme(preferenceResult.data ? preferenceResult.data.theme : "light");
+    }
     document.querySelectorAll("[data-nav]").forEach(function (link) {
       link.classList.toggle("active", link.getAttribute("data-nav") === document.body.getAttribute("data-page"));
     });
