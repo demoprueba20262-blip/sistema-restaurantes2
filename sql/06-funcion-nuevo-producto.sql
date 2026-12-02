@@ -1,4 +1,4 @@
--- PASO 6/8: crea un producto y, opcionalmente, registra su cantidad y caducidad inicial.
+-- PASO 6/9: crea un producto y, opcionalmente, registra su cantidad y caducidad inicial.
 -- Ejecuta después de 05-preferencias-tema.sql. También actualiza bases ya existentes.
 
 alter table public.ingredients add column if not exists supplier_name text;

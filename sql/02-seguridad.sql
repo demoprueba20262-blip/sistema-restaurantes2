@@ -1,4 +1,4 @@
--- PASO 2/8: índices, Row Level Security y permisos. Ejecuta después de 01-tablas.sql.
+-- PASO 2/9: índices, Row Level Security y permisos. Ejecuta después de 01-tablas.sql.
 
 create index if not exists ingredients_user_id_idx on public.ingredients(user_id);
 create index if not exists dishes_user_id_idx on public.dishes(user_id);

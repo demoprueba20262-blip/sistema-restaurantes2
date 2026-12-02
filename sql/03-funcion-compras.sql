@@ -1,4 +1,4 @@
--- PASO 3/8: función transaccional para registrar compras y lotes con caducidad.
+-- PASO 3/9: función transaccional para registrar compras y lotes con caducidad.
 -- Ejecuta después de 02-seguridad.sql.
 
 create or replace function public.add_stock(

@@ -1,4 +1,4 @@
--- PASO 8/8: registra el costo y método de pago al reponer inventario.
+-- PASO 8/9: registra el costo y método de pago al reponer inventario.
 -- Ejecuta después de 07-compras-clientes.sql.
 
 create table if not exists public.inventory_expenses (

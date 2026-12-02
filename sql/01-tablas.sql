@@ -1,4 +1,4 @@
--- PASO 1/8: crear tablas. Ejecuta este archivo primero en Supabase > SQL Editor.
+-- PASO 1/9: crear tablas. Ejecuta este archivo primero en Supabase > SQL Editor.
 
 create table if not exists public.ingredients (
   id uuid primary key default gen_random_uuid(),
@@ -19,6 +19,8 @@ create table if not exists public.dishes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null check (char_length(trim(name)) between 1 and 100),
+  sale_price_ves numeric(12, 2) constraint dishes_sale_price_ves_check check (sale_price_ves is null or sale_price_ves > 0),
+  sale_price_usd numeric(12, 2) constraint dishes_sale_price_usd_check check (sale_price_usd is null or sale_price_usd > 0),
   created_at timestamptz not null default now(),
   unique (user_id, name)
 );

@@ -16,7 +16,7 @@
     condimentos: "🫙",
     otros: "🍽️"
   };
-  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null, theme: "light", purchaseItems: [], customerPurchases: [], inventoryExpenses: [], financeCharts: {} };
+  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null, theme: "light", purchaseItems: [], customerPurchases: [], inventoryExpenses: [], financeCharts: {}, recipeEditorDishId: null };
   const byId = function (id) { return document.getElementById(id); };
 
   function applyTheme(theme) {
@@ -111,6 +111,10 @@
 
   function formatQuantity(value) {
     return new Intl.NumberFormat("es", { maximumFractionDigits: 3 }).format(Number(value) || 0);
+  }
+
+  function formatCurrency(value, currency) {
+    return new Intl.NumberFormat("es-VE", { style: "currency", currency: currency }).format(Number(value));
   }
 
   function formatDate(value) {
@@ -301,18 +305,81 @@
       }).join("");
       categoryFilter.value = selectedCategory;
     }
-    ["stock-product", "recipe-ingredient"].forEach(function (id) {
+    ["stock-product"].forEach(function (id) {
       const select = byId(id);
       if (!select) return;
       select.innerHTML = optionMarkup("", "Selecciona un producto") + state.ingredients.map(function (item) {
         return optionMarkup(item.id, item.name + " (" + item.unit + ")");
       }).join("");
     });
-    const dishOptions = optionMarkup("", "Selecciona un platillo") + state.dishes.map(function (dish) { return optionMarkup(dish.id, dish.name); }).join("");
-    ["recipe-dish", "purchase-dish"].forEach(function (id) {
-      const select = byId(id);
-      if (select) select.innerHTML = dishOptions;
+    const recipeDish = byId("recipe-dish");
+    if (recipeDish) {
+      const selectedDishId = recipeDish.value;
+      recipeDish.innerHTML = optionMarkup("", "Selecciona un platillo") + state.dishes.map(function (dish) {
+        return optionMarkup(dish.id, dish.name);
+      }).join("");
+      recipeDish.value = state.dishes.some(function (dish) { return dish.id === selectedDishId; }) ? selectedDishId : "";
+      if (state.recipeEditorDishId !== recipeDish.value) populateRecipeEditor(recipeDish.value);
+      else refreshRecipeIngredientSelects();
+    }
+    const purchaseDish = byId("purchase-dish");
+    if (purchaseDish) {
+      purchaseDish.innerHTML = optionMarkup("", "Selecciona un platillo") + state.dishes.map(function (dish) {
+        const hasPrices = Number(dish.sale_price_ves) > 0 && Number(dish.sale_price_usd) > 0;
+        const priceLabel = hasPrices
+          ? " · " + formatCurrency(dish.sale_price_ves, "VES") + " / " + formatCurrency(dish.sale_price_usd, "USD")
+          : " · Precio sin configurar";
+        return optionMarkup(dish.id, dish.name + priceLabel);
+      }).join("");
+    }
+  }
+
+  function recipeIngredientOptions(selectedId) {
+    return optionMarkup("", "Selecciona un producto") + state.ingredients.map(function (item) {
+      const selected = item.id === selectedId ? " selected" : "";
+      return '<option value="' + escapeHtml(item.id) + '"' + selected + '>' +
+        escapeHtml(item.name + " (" + item.unit + ")") + "</option>";
+    }).join("");
+  }
+
+  function refreshRecipeIngredientSelects() {
+    const container = byId("recipe-ingredient-rows");
+    if (!container) return;
+    container.querySelectorAll(".recipe-ingredient-select").forEach(function (select) {
+      const selectedId = select.value;
+      select.innerHTML = recipeIngredientOptions(selectedId);
+      if (!state.ingredients.some(function (item) { return item.id === selectedId; })) select.value = "";
     });
+  }
+
+  function renderRecipeIngredientRows(items) {
+    const container = byId("recipe-ingredient-rows");
+    if (!container) return;
+    const rows = items && items.length ? items : [{}];
+    container.innerHTML = rows.map(function (item) {
+      return '<div class="recipe-ingredient-row">' +
+        '<label class="field">Producto<select class="recipe-ingredient-select" required>' +
+        recipeIngredientOptions(item.ingredient_id) + '</select></label>' +
+        '<label class="field">Cantidad por porción<input class="recipe-quantity-input" type="number" min="0.001" step="any" placeholder="Ej. 0.15" value="' +
+        (item.quantity_per_serving ? escapeHtml(item.quantity_per_serving) : "") + '" required></label>' +
+        '<button class="recipe-remove" type="button" aria-label="Quitar ingrediente">Quitar</button>' +
+        '</div>';
+    }).join("");
+  }
+
+  function populateRecipeEditor(dishId) {
+    const dishSelect = byId("recipe-dish");
+    const dish = state.dishes.find(function (item) { return item.id === dishId; });
+    state.recipeEditorDishId = dishId;
+    byId("recipe-price-ves").value = dish && dish.sale_price_ves ? dish.sale_price_ves : "";
+    byId("recipe-price-usd").value = dish && dish.sale_price_usd ? dish.sale_price_usd : "";
+    if (dishSelect && dishSelect.value !== dishId) dishSelect.value = dishId;
+    const ingredients = dish
+      ? state.recipes.filter(function (item) { return item.dish_id === dish.id; }).map(function (item) {
+        return { ingredient_id: item.ingredient_id, quantity_per_serving: item.quantity_per_serving };
+      })
+      : [];
+    renderRecipeIngredientRows(ingredients);
   }
 
   function renderPurchaseItems() {
@@ -322,12 +389,37 @@
       container.innerHTML = '<p class="empty-note">Aún no agregas platillos.</p>';
       return;
     }
+    const currency = byId("purchase-currency").value;
     container.innerHTML = state.purchaseItems.map(function (item) {
       const dish = state.dishes.find(function (entry) { return entry.id === item.dishId; });
+      const unitPrice = dish ? Number(currency === "USD" ? dish.sale_price_usd : dish.sale_price_ves) : 0;
+      const lineTotal = unitPrice > 0 ? formatCurrency(unitPrice * item.servings, currency) : "Precio pendiente";
       return '<div class="purchase-item"><span class="purchase-item-name">' + escapeHtml(dish ? dish.name : "Platillo") + '</span>' +
-        '<span class="purchase-item-quantity">' + item.servings + (item.servings === 1 ? " porción" : " porciones") + '</span>' +
+        '<span class="purchase-item-quantity">' + item.servings + (item.servings === 1 ? " porción · " : " porciones · ") + escapeHtml(lineTotal) + '</span>' +
         '<button class="purchase-remove" type="button" data-remove-purchase-item="' + escapeHtml(item.dishId) + '" aria-label="Quitar platillo">Quitar</button></div>';
     }).join("");
+  }
+
+  function updatePurchaseAmount() {
+    const amountInput = byId("purchase-amount");
+    const currency = byId("purchase-currency");
+    if (!amountInput || !currency) return;
+    if (!state.purchaseItems.length) {
+      amountInput.value = "";
+      return;
+    }
+    const priceKey = currency.value === "USD" ? "sale_price_usd" : "sale_price_ves";
+    let total = 0;
+    for (const item of state.purchaseItems) {
+      const dish = state.dishes.find(function (entry) { return entry.id === item.dishId; });
+      const price = dish ? Number(dish[priceKey]) : 0;
+      if (!price || price <= 0) {
+        amountInput.value = "";
+        return;
+      }
+      total += price * item.servings;
+    }
+    amountInput.value = total.toFixed(2);
   }
 
   function renderMovements() {
@@ -522,6 +614,8 @@
             message = "Supabase no encuentra la función de reposición con costos. Ejecuta sql/08-egresos-reposicion.sql y vuelve a cargar la página.";
           } else if (formId === "purchase-form") {
             message = "Supabase no encuentra la función para registrar compras. Ejecuta sql/07-compras-clientes.sql y vuelve a cargar la página.";
+          } else if (formId === "recipe-form") {
+            message = "Supabase no encuentra la función para guardar recetas y precios. Ejecuta sql/09-recetas-y-precios.sql y vuelve a cargar la página.";
           }
         }
         showFormMessage(formId, message, "error");
@@ -564,6 +658,32 @@
     });
   }
 
+  function bindRecipeEditor() {
+    const dishSelect = byId("recipe-dish");
+    const ingredientRows = byId("recipe-ingredient-rows");
+    if (!dishSelect || !ingredientRows) return;
+
+    dishSelect.addEventListener("change", function () {
+      populateRecipeEditor(dishSelect.value);
+    });
+    byId("add-recipe-ingredient").addEventListener("click", function () {
+      const currentRows = Array.from(ingredientRows.querySelectorAll(".recipe-ingredient-row")).map(function (row) {
+        return {
+          ingredient_id: row.querySelector(".recipe-ingredient-select").value,
+          quantity_per_serving: row.querySelector(".recipe-quantity-input").value
+        };
+      });
+      currentRows.push({});
+      renderRecipeIngredientRows(currentRows);
+    });
+    ingredientRows.addEventListener("click", function (event) {
+      const removeButton = event.target.closest(".recipe-remove");
+      if (!removeButton) return;
+      removeButton.closest(".recipe-ingredient-row").remove();
+      if (!ingredientRows.querySelector(".recipe-ingredient-row")) renderRecipeIngredientRows([]);
+    });
+  }
+
   function bindPurchaseDialog() {
     const dialog = byId("purchase-dialog");
     const openButton = byId("open-purchase-dialog");
@@ -573,6 +693,7 @@
       const message = byId("purchase-form-message");
       if (message) message.classList.add("hidden");
       renderPurchaseItems();
+      updatePurchaseAmount();
       dialog.showModal();
     });
     closeButton.addEventListener("click", function () { dialog.close(); });
@@ -580,6 +701,10 @@
       if (event.target === dialog) dialog.close();
     });
 
+    byId("purchase-currency").addEventListener("change", function () {
+      renderPurchaseItems();
+      updatePurchaseAmount();
+    });
     byId("add-purchase-item").addEventListener("click", function () {
       const dishId = byId("purchase-dish").value;
       const servings = Number(byId("purchase-servings").value);
@@ -599,6 +724,7 @@
       const message = byId("purchase-form-message");
       if (message) message.classList.add("hidden");
       renderPurchaseItems();
+      updatePurchaseAmount();
     });
 
     byId("purchase-items").addEventListener("click", function (event) {
@@ -608,6 +734,7 @@
         return item.dishId !== removeButton.getAttribute("data-remove-purchase-item");
       });
       renderPurchaseItems();
+      updatePurchaseAmount();
     });
   }
 
@@ -658,6 +785,7 @@
     });
     bindRestockDialog();
     bindProductDialog();
+    bindRecipeEditor();
     bindPurchaseDialog();
 
     bindForm("product-form", async function () {
@@ -703,17 +831,32 @@
     bindForm("dish-form", async function () {
       const result = await state.client.from("dishes").insert({ name: byId("dish-name").value.trim() });
       if (result.error) throw result.error;
-      return "Platillo creado. Ahora agrega los ingredientes de su receta.";
+      return "Platillo creado. Ahora configura su receta y precios.";
     });
 
     bindForm("recipe-form", async function () {
-      const result = await state.client.from("recipe_items").upsert({
-        dish_id: byId("recipe-dish").value,
-        ingredient_id: byId("recipe-ingredient").value,
-        quantity_per_serving: Number(byId("recipe-quantity").value)
-      }, { onConflict: "dish_id,ingredient_id" });
+      const dishId = byId("recipe-dish").value;
+      if (!dishId) throw new Error("Selecciona un platillo.");
+      const rows = Array.from(byId("recipe-ingredient-rows").querySelectorAll(".recipe-ingredient-row"));
+      const ingredients = new Map();
+      rows.forEach(function (row) {
+        const ingredientId = row.querySelector(".recipe-ingredient-select").value;
+        const quantity = Number(row.querySelector(".recipe-quantity-input").value);
+        if (!ingredientId) throw new Error("Selecciona un producto para cada ingrediente.");
+        if (!Number.isFinite(quantity) || quantity <= 0) throw new Error("La cantidad por porción debe ser mayor que cero.");
+        ingredients.set(ingredientId, (ingredients.get(ingredientId) || 0) + quantity);
+      });
+      const result = await state.client.rpc("save_dish_recipe", {
+        p_dish_id: dishId,
+        p_sale_price_ves: Number(byId("recipe-price-ves").value),
+        p_sale_price_usd: Number(byId("recipe-price-usd").value),
+        p_items: Array.from(ingredients, function (entry) {
+          return { ingredient_id: entry[0], quantity_per_serving: entry[1] };
+        })
+      });
       if (result.error) throw result.error;
-      return "Ingrediente guardado en la receta.";
+      state.recipeEditorDishId = null;
+      return "Receta y precios de venta guardados correctamente.";
     });
 
     bindForm("purchase-form", async function () {

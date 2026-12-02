@@ -1,4 +1,4 @@
--- PASO 7/8: registra compras de clientes con varios platillos y métodos de pago.
+-- PASO 7/9: registra compras de clientes con varios platillos y métodos de pago.
 -- Ejecuta después de 06-funcion-nuevo-producto.sql.
 
 create table if not exists public.customer_purchases (

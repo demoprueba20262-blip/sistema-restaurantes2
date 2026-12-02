@@ -34,12 +34,17 @@
           </article>
           <article class="panel form-panel">
             <div class="panel-heading"><div><p class="eyebrow">RECETA</p><h2>Configurar ingredientes</h2></div><span class="panel-icon">⌁</span></div>
-            <p class="form-intro">Indica la cantidad de cada ingrediente por porción.</p>
+            <p class="form-intro">Selecciona los ingredientes y la cantidad por porción. Registra aquí el precio de venta del platillo en ambas monedas.</p>
             <form id="recipe-form" class="form-grid">
               <label class="field field-wide">Platillo<select id="recipe-dish" required><option value="">Selecciona un platillo</option></select></label>
-              <label class="field">Ingrediente<select id="recipe-ingredient" required><option value="">Selecciona un producto</option></select></label>
-              <label class="field">Cantidad por porción<input id="recipe-quantity" type="number" min="0.001" step="any" placeholder="Ej. 0.15" required></label>
-              <button class="button button-outline field-wide" type="submit">＋ Guardar ingrediente</button>
+              <label class="field">Precio por porción en Bs.<input id="recipe-price-ves" type="number" min="0.01" step="0.01" placeholder="Ej. 250.00" required></label>
+              <label class="field">Precio por porción en USD<input id="recipe-price-usd" type="number" min="0.01" step="0.01" placeholder="Ej. 5.00" required></label>
+              <div class="field field-wide">
+                <span class="field-label">Ingredientes y cantidades por porción</span>
+                <div id="recipe-ingredient-rows" class="recipe-ingredient-rows"></div>
+                <button id="add-recipe-ingredient" class="button button-outline" type="button">＋ Agregar otro ingrediente</button>
+              </div>
+              <button class="button button-primary field-wide" type="submit">Guardar receta y precios</button>
             </form>
           </article>
         </div>
@@ -53,7 +58,7 @@
               <label class="field">Porciones<input id="purchase-servings" type="number" min="1" step="1" value="1"></label>
               <button id="add-purchase-item" class="button button-outline field-wide" type="button">＋ Agregar platillo a la orden</button>
               <div class="field field-wide"><span class="field-label">Platillos de esta compra</span><div id="purchase-items" class="purchase-items"><p id="purchase-empty" class="empty-note">Aún no agregas platillos.</p></div></div>
-              <label class="field">Monto pagado<div class="money-fields"><input id="purchase-amount" type="number" min="0.01" step="0.01" placeholder="Ej. 25.00" required><select id="purchase-currency" aria-label="Moneda"><option value="VES">Bs.</option><option value="USD">USD</option></select></div></label>
+              <label class="field">Monto pagado<div class="money-fields"><input id="purchase-amount" type="number" min="0.01" step="0.01" placeholder="Se calcula desde el menú" required><select id="purchase-currency" aria-label="Moneda"><option value="VES">Bs.</option><option value="USD">USD</option></select></div><small class="field-help">Se calcula con los platillos y porciones; puedes ajustarlo.</small></label>
               <label class="field">Método de pago<select id="purchase-payment" required><option value="">Selecciona método</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="pago_movil">Pago móvil</option><option value="otro">Otro</option></select></label>
               <button class="button button-primary field-wide" type="submit">Registrar compra y descontar inventario</button>
             </form>
