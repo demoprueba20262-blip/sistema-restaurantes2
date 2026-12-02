@@ -58,6 +58,51 @@
     });
   }
 
+  function bindSidebarToggle() {
+    const button = byId("sidebar-toggle");
+    if (!button) return;
+    const icon = byId("sidebar-toggle-icon");
+    function updateControl() {
+      const collapsed = document.body.classList.contains("sidebar-collapsed");
+      button.setAttribute("aria-expanded", String(!collapsed));
+      button.setAttribute("aria-label", collapsed ? "Expandir menú" : "Contraer menú");
+      button.title = collapsed ? "Expandir menú" : "Contraer menú";
+      if (icon) icon.textContent = collapsed ? "›" : "‹";
+    }
+    button.addEventListener("click", function () {
+      document.body.classList.toggle("sidebar-collapsed");
+      updateControl();
+    });
+    updateControl();
+  }
+
+  function bindAccountMenu() {
+    const wrapper = byId("account-menu-wrapper");
+    const toggle = byId("account-menu-toggle");
+    const menu = byId("account-menu");
+    const closeButton = byId("close-account-menu");
+    if (!wrapper || !toggle || !menu || !closeButton) return;
+
+    function closeMenu(restoreFocus) {
+      menu.classList.add("hidden");
+      toggle.setAttribute("aria-expanded", "false");
+      if (restoreFocus) toggle.focus();
+    }
+
+    toggle.addEventListener("click", function () {
+      const isOpening = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !isOpening);
+      toggle.setAttribute("aria-expanded", String(isOpening));
+    });
+    closeButton.addEventListener("click", function () { closeMenu(true); });
+    document.addEventListener("click", function (event) {
+      if (!wrapper.contains(event.target)) closeMenu(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !menu.classList.contains("hidden")) closeMenu(true);
+    });
+  }
+
   async function updateBcvRate() {
     const value = byId("bcv-rate-value");
     const updated = byId("bcv-rate-updated");
@@ -756,9 +801,15 @@
       return;
     }
     state.user = sessionResult.data.session.user;
-    byId("user-email").textContent = state.user.email || "Cuenta";
-    byId("user-avatar").textContent = (state.user.email || "C").charAt(0).toUpperCase();
+    const accountEmail = state.user.email || "Cuenta";
+    const accountInitial = accountEmail.charAt(0).toUpperCase();
+    byId("user-email").textContent = accountEmail;
+    byId("user-avatar").textContent = accountInitial;
+    byId("account-menu-avatar").textContent = accountInitial;
+    byId("account-name").textContent = accountEmail.split("@")[0] || "Cuenta";
     byId("today-label").textContent = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    bindSidebarToggle();
+    bindAccountMenu();
     bindThemeToggle();
     const preferenceResult = await state.client.from("user_preferences").select("theme").eq("user_id", state.user.id).maybeSingle();
     if (preferenceResult.error) {
