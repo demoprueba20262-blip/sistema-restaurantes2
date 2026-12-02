@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f2f20">
+  <title>Movimientos — Brasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="app-page" data-page="movimientos">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="resumen.html"><span class="brand-mark">B</span><span>BRASA<small>GESTIÓN DE COCINA</small></span></a><div class="sidebar-label">MENÚ PRINCIPAL</div>
+      <nav class="side-nav" aria-label="Navegación principal"><a class="nav-link" data-nav="resumen" href="resumen.html"><span>▦</span> Resumen</a><a class="nav-link" data-nav="inventario" href="inventario.html"><span>▤</span> Inventario</a><a class="nav-link" data-nav="movimientos" href="movimientos.html"><span>↕</span> Movimientos</a><a class="nav-link" data-nav="recetas" href="recetas.html"><span>♨</span> Platillos y recetas</a></nav>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><span>✦</span><strong>Consejo de cocina</strong><p>Revisa las fechas de caducidad al recibir cada compra.</p></div><button id="signout-button" class="signout-button" type="button"><span>↪</span> Cerrar sesión</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div><div class="topbar-date" id="today-label"></div><div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div></header>
+      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
+      <section class="page-section">
+        <div class="page-heading"><div><p class="eyebrow">ENTRADAS Y SALIDAS</p><h1>Movimientos de inventario.</h1><p class="subheading">Registra las compras y consulta la actividad de tu cocina.</p></div></div>
+        <div id="app-message" class="notice hidden" role="status"></div>
+        <article class="panel form-panel standalone-form">
+          <div class="panel-heading"><div><p class="eyebrow">ENTRADA DE EXISTENCIAS</p><h2>Registrar compra</h2></div><span class="panel-icon">＋</span></div>
+          <p class="form-intro">Añade una entrega al inventario. Cada compra registra un lote y su fecha de caducidad.</p>
+          <form id="stock-form" class="form-grid">
+            <label class="field field-wide">Producto<select id="stock-product" required><option value="">Selecciona un producto</option></select></label>
+            <label class="field">Cantidad recibida<input id="stock-quantity" type="number" min="0.001" step="any" placeholder="Ej. 12" required></label>
+            <label class="field">Fecha de caducidad<input id="stock-expiry" type="date"></label>
+            <button class="button button-primary field-wide" type="submit">＋ Registrar compra</button>
+          </form>
+        </article>
+        <article class="panel recent-panel movement-history">
+          <div class="panel-heading"><div><p class="eyebrow">HISTORIAL</p><h2>Últimos movimientos</h2></div></div>
+          <div class="table-scroll"><table><thead><tr><th>TIPO</th><th>PRODUCTO</th><th>CANTIDAD</th><th>DETALLE</th><th>FECHA</th></tr></thead><tbody id="movements-body"><tr><td colspan="5" class="empty-note">Cargando movimientos...</td></tr></tbody></table></div>
+        </article>
+        <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

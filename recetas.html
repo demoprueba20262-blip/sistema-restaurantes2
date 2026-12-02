@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f2f20">
+  <title>Platillos y recetas — Brasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="app-page" data-page="recetas">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="resumen.html"><span class="brand-mark">B</span><span>BRASA<small>GESTIÓN DE COCINA</small></span></a><div class="sidebar-label">MENÚ PRINCIPAL</div>
+      <nav class="side-nav" aria-label="Navegación principal"><a class="nav-link" data-nav="resumen" href="resumen.html"><span>▦</span> Resumen</a><a class="nav-link" data-nav="inventario" href="inventario.html"><span>▤</span> Inventario</a><a class="nav-link" data-nav="movimientos" href="movimientos.html"><span>↕</span> Movimientos</a><a class="nav-link" data-nav="recetas" href="recetas.html"><span>♨</span> Platillos y recetas</a></nav>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><span>✦</span><strong>Consejo de cocina</strong><p>Revisa las fechas de caducidad al recibir cada compra.</p></div><button id="signout-button" class="signout-button" type="button"><span>↪</span> Cerrar sesión</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div><div class="topbar-date" id="today-label"></div><div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div></header>
+      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
+      <section class="page-section">
+        <div class="page-heading"><div><p class="eyebrow">MENÚ DE COCINA</p><h1>Platillos y recetas.</h1><p class="subheading">Define los ingredientes por porción y registra ventas para descontar existencias.</p></div></div>
+        <div id="app-message" class="notice hidden" role="status"></div>
+        <div class="workflow-grid recipe-workflow">
+          <article class="panel form-panel">
+            <div class="panel-heading"><div><p class="eyebrow">MENÚ</p><h2>Crear platillo</h2></div><span class="panel-icon">♨</span></div>
+            <p class="form-intro">Crea el platillo para poder asociar sus ingredientes.</p>
+            <form id="dish-form" class="form-grid"><label class="field field-wide">Nombre del platillo<input id="dish-name" type="text" maxlength="100" placeholder="Ej. Ensalada de la casa" required></label><button class="button button-outline field-wide" type="submit">＋ Crear platillo</button></form>
+          </article>
+          <article class="panel form-panel">
+            <div class="panel-heading"><div><p class="eyebrow">RECETA</p><h2>Configurar ingredientes</h2></div><span class="panel-icon">⌁</span></div>
+            <p class="form-intro">Indica la cantidad de cada ingrediente por porción.</p>
+            <form id="recipe-form" class="form-grid">
+              <label class="field field-wide">Platillo<select id="recipe-dish" required><option value="">Selecciona un platillo</option></select></label>
+              <label class="field">Ingrediente<select id="recipe-ingredient" required><option value="">Selecciona un producto</option></select></label>
+              <label class="field">Cantidad por porción<input id="recipe-quantity" type="number" min="0.001" step="any" placeholder="Ej. 0.15" required></label>
+              <button class="button button-outline field-wide" type="submit">＋ Guardar ingrediente</button>
+            </form>
+          </article>
+          <article class="panel form-panel sale-panel">
+            <div class="panel-heading"><div><p class="eyebrow">SALIDA DE INVENTARIO</p><h2>Registrar platillo vendido</h2></div><span class="panel-icon">↗</span></div>
+            <p class="form-intro">Se descontarán automáticamente las cantidades de su receta.</p>
+            <form id="sale-form" class="form-grid"><label class="field">Platillo<select id="sale-dish" required><option value="">Selecciona un platillo</option></select></label><label class="field">Porciones vendidas<input id="sale-servings" type="number" min="1" step="1" value="1" required></label><button class="button button-primary field-wide" type="submit">Registrar venta y descontar stock</button></form>
+          </article>
+        </div>
+        <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

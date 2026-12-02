@@ -124,6 +124,11 @@ td { padding: 12px 20px; border-top: 1px solid #f1ece7; color: #746961; font-siz
 .sale-panel { grid-column: 1 / -1; }
 .recent-panel { margin-bottom: 18px; }
 .recent-panel .panel-heading { padding: 18px 20px 12px; }
+.text-link { color: var(--terracotta); font-size: 11px; font-weight: 600; }
+.text-link:hover { color: var(--terracotta-dark); }
+.standalone-form { max-width: 700px; margin-bottom: 18px; }
+.movement-history { margin-top: 18px; }
+.mobile-nav { display: none; }
 .movement-tag { padding: 5px 8px; border-radius: 20px; background: #eaf3ec; color: #43805e; font-size: 9px; font-weight: 600; }
 .movement-tag.sale { background: #fbede6; color: #a34a34; }
 .page-footer { padding: 6px 0 20px; color: #ab9e94; font-size: 10px; text-align: center; }
@@ -163,6 +168,9 @@ td { padding: 12px 20px; border-top: 1px solid #f1ece7; color: #746961; font-siz
   .sidebar { display: none; }
   .main-content { margin-left: 0; padding: 0 16px; }
   .topbar { height: 58px; }
+  .mobile-nav { display: flex; overflow-x: auto; gap: 5px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .mobile-nav a { flex: 1 0 auto; padding: 8px 10px; border-radius: 6px; color: #81766e; font-size: 10px; text-align: center; }
+  .mobile-nav a.active { background: #f8ebe5; color: var(--terracotta); }
   .mobile-brand { display: flex; }
   .topbar-date { display: none; }
   .user-chip { font-size: 10px; }

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f2f20">
+  <title>Inventario — Brasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="app-page" data-page="inventario">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="resumen.html"><span class="brand-mark">B</span><span>BRASA<small>GESTIÓN DE COCINA</small></span></a><div class="sidebar-label">MENÚ PRINCIPAL</div>
+      <nav class="side-nav" aria-label="Navegación principal"><a class="nav-link" data-nav="resumen" href="resumen.html"><span>▦</span> Resumen</a><a class="nav-link" data-nav="inventario" href="inventario.html"><span>▤</span> Inventario</a><a class="nav-link" data-nav="movimientos" href="movimientos.html"><span>↕</span> Movimientos</a><a class="nav-link" data-nav="recetas" href="recetas.html"><span>♨</span> Platillos y recetas</a></nav>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><span>✦</span><strong>Consejo de cocina</strong><p>Revisa las fechas de caducidad al recibir cada compra.</p></div><button id="signout-button" class="signout-button" type="button"><span>↪</span> Cerrar sesión</button></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div><div class="topbar-date" id="today-label"></div><div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div></header>
+      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
+      <section class="page-section">
+        <div class="page-heading"><div><p class="eyebrow">EXISTENCIAS ACTUALES</p><h1>Inventario de materia prima.</h1><p class="subheading">Consulta tus ingredientes, cantidades y niveles de alerta.</p></div><a class="button button-primary" href="movimientos.html">＋ Registrar compra</a></div>
+        <div id="app-message" class="notice hidden" role="status"></div>
+        <article class="panel inventory-panel">
+          <div class="panel-heading inventory-heading"><div><p class="eyebrow">DESPENSA</p><h2>Productos registrados</h2></div><div class="table-tools"><input id="inventory-search" class="search-input" type="search" placeholder="Buscar producto..." aria-label="Buscar producto"><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select></div></div>
+          <div class="table-scroll"><table><thead><tr><th>PRODUCTO</th><th>CATEGORÍA</th><th>DISPONIBLE</th><th>NIVEL DE STOCK</th><th>CADUCIDAD</th></tr></thead><tbody id="inventory-body"><tr><td colspan="5" class="empty-note">Cargando inventario...</td></tr></tbody></table></div>
+          <p id="inventory-empty" class="empty-note hidden">Aún no tienes productos. Agrega tu primer ingrediente en el formulario de abajo.</p>
+        </article>
+        <article class="panel form-panel standalone-form">
+          <div class="panel-heading"><div><p class="eyebrow">NUEVO INGREDIENTE</p><h2>Agregar producto al inventario</h2></div><span class="panel-icon">✦</span></div>
+          <p class="form-intro">Define su categoría, unidad, stock ideal y los porcentajes de alerta.</p>
+          <form id="product-form" class="form-grid">
+            <label class="field field-wide">Nombre del producto<input id="product-name" type="text" maxlength="100" placeholder="Ej. Tomate saladet" required></label>
+            <label class="field">Categoría<select id="product-category" required><option value="vegetales">Vegetales</option><option value="lacteos">Lácteos</option><option value="carnes">Carnes y proteínas</option><option value="granos">Granos y cereales</option><option value="condimentos">Condimentos</option><option value="otros">Otros</option></select></label>
+            <label class="field">Unidad<input id="product-unit" type="text" maxlength="20" placeholder="kg, L, piezas..." required></label>
+            <label class="field">Stock ideal<input id="product-target" type="number" min="0.001" step="any" value="10" required></label>
+            <label class="field">Alerta amarilla (%)<input id="product-yellow" type="number" min="1" max="99" value="50" required></label>
+            <label class="field">Alerta roja (%)<input id="product-red" type="number" min="0" max="98" value="20" required></label>
+            <button class="button button-outline field-wide" type="submit">＋ Agregar producto</button>
+          </form>
+        </article>
+        <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

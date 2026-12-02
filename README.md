@@ -1,23 +1,39 @@
 # Brasa — inventario para restaurantes
 
-Aplicación web estática con archivos HTML, CSS y JavaScript separados. Supabase Auth protege el panel; los ingredientes, recetas, existencias, lotes y movimientos se guardan en Supabase con políticas Row Level Security. Las compras y ventas se aplican mediante funciones SQL transaccionales.
+Aplicación web estática con páginas independientes, Supabase Auth y almacenamiento protegido por Row Level Security.
 
-## Configuración
+## Páginas
 
-1. Crea un proyecto en Supabase.
-2. En **SQL Editor**, ejecuta el contenido de `supabase.sql`.
-3. En **Project Settings → API**, copia la URL del proyecto y la clave pública (`anon` o `publishable`) en `supabase-config.js`.
-   - Esta clave es pública y está protegida por RLS. Nunca uses la clave `service_role` en el navegador.
-4. En **Authentication → URL Configuration**, configura como URL del sitio la dirección de despliegue (por ejemplo, la URL de Vercel). Añade también `login.html` e `index.html` a las URLs de redirección permitidas.
-5. Publica el directorio raíz del proyecto en Vercel como un proyecto estático. No se requiere backend propio ni variables secretas en Vercel.
-6. Abre `login.html`, crea una cuenta e inicia sesión. Si Supabase tiene habilitada la confirmación de correo, confirma el mensaje recibido antes de acceder.
+- `login.html`: iniciar sesión o crear cuenta.
+- `resumen.html`: alertas, top 5, categorías y movimientos recientes.
+- `inventario.html`: existencias, niveles de stock, caducidades y formulario para agregar productos.
+- `movimientos.html`: registro de compras con caducidad e historial de entradas/salidas.
+- `recetas.html`: crear platillos, definir recetas por porción y descontar stock al registrar ventas.
+- `index.html`: redirige al resumen.
+
+Los estilos compartidos están en `styles.css` y la lógica común en `app.js`.
+
+## Configuración de Supabase
+
+En Supabase, abre **SQL Editor** y ejecuta estos archivos **uno por uno y en este orden**. Copia el contenido completo del archivo, pégalo en una consulta nueva y pulsa **Run** antes de continuar:
+
+1. `sql/01-tablas.sql` — crea las tablas de ingredientes, platillos, recetas, lotes y movimientos.
+2. `sql/02-seguridad.sql` — configura los índices, permisos y seguridad de datos por usuario (RLS).
+3. `sql/03-funcion-compras.sql` — registra compras, incrementa existencias y guarda la caducidad del lote.
+4. `sql/04-funcion-ventas.sql` — descuenta los ingredientes de la receta al registrar ventas.
+
+Después, en **Project Settings → API**, copia la URL del proyecto y la clave pública (`anon` o `publishable`) en `supabase-config.js`. Nunca uses la clave `service_role` en el navegador.
+
+En **Authentication → URL Configuration**, configura como URL del sitio la dirección de despliegue. Añade también `login.html`, `resumen.html`, `inventario.html`, `movimientos.html` y `recetas.html` a las URLs permitidas si Supabase te las solicita.
+
+Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No se requiere backend propio ni variables secretas en Vercel.
 
 ## Uso
 
-- **Agregar producto:** define categoría, unidad, stock ideal y los porcentajes de alerta. Verde indica más que el porcentaje amarillo; amarillo indica observación y rojo indica nivel crítico.
-- **Registrar compra:** añade cantidad y fecha de caducidad opcional. Cada entrega crea un lote independiente.
-- **Crear platillo y receta:** registra el platillo y asocia cada materia prima con su cantidad por porción.
-- **Registrar venta:** el sistema valida el stock, descuenta lo requerido por la receta y consume primero los lotes con caducidad más cercana.
-- **Alertas:** el panel muestra el top 5 de productos amarillos/rojos y marca con un punto rojo los productos con lotes que vencen en siete días o menos (incluidos los vencidos).
+1. Abre `login.html`, crea una cuenta e inicia sesión. Si está habilitada la confirmación de correo, confirma el mensaje recibido.
+2. En `inventario.html`, registra cada ingrediente con su categoría, unidad, stock ideal y porcentajes de alerta.
+3. En `movimientos.html`, registra las compras y la fecha de caducidad. Cada compra crea un lote independiente.
+4. En `recetas.html`, registra platillos y asocia sus ingredientes con la cantidad necesaria por porción. Registra las ventas para que el sistema descuente el inventario automáticamente, consumiendo primero los lotes con fecha de caducidad más próxima.
+5. Consulta el panel `resumen.html` para ver las alertas de stock, la gráfica de los cinco productos que requieren más atención y los lotes que vencen en siete días o menos.
 
-Los umbrales de alerta se calculan como porcentaje del stock ideal configurado por producto. Las cantidades se expresan en la unidad registrada para cada ingrediente.
+Los niveles amarillo y rojo se calculan respecto al stock ideal configurado para cada ingrediente. Las cantidades se expresan en la unidad registrada del producto.

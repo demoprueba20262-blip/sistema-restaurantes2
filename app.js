@@ -21,6 +21,7 @@
 
   function showMessage(text, kind) {
     const el = byId("app-message");
+    if (!el) return;
     el.textContent = text;
     el.className = "notice " + (kind || "");
     el.classList.remove("hidden");
@@ -64,8 +65,7 @@
       return lot.ingredient_id === ingredientId && Number(lot.quantity_remaining) > 0 && lot.expires_at;
     }).sort(function (a, b) { return a.expires_at.localeCompare(b.expires_at); }).map(function (lot) {
       const expiry = new Date(lot.expires_at + "T00:00:00");
-      const days = Math.ceil((expiry - today) / 86400000);
-      return { date: lot.expires_at, days: days };
+      return { date: lot.expires_at, days: Math.ceil((expiry - today) / 86400000) };
     })[0] || null;
   }
 
@@ -75,7 +75,7 @@
       state.client.from("dishes").select("*").order("name"),
       state.client.from("recipe_items").select("*, ingredients(name, unit), dishes(name)").order("created_at"),
       state.client.from("inventory_lots").select("ingredient_id, quantity_remaining, expires_at").gt("quantity_remaining", 0).order("expires_at"),
-      state.client.from("inventory_movements").select("*, ingredients(name, unit)").order("created_at", { ascending: false }).limit(12)
+      state.client.from("inventory_movements").select("*, ingredients(name, unit)").order("created_at", { ascending: false }).limit(50)
     ]);
     const errorResult = results.find(function (result) { return result.error; });
     if (errorResult) throw errorResult.error;
@@ -97,12 +97,14 @@
   }
 
   function renderSummary() {
+    const productCount = byId("summary-products");
+    if (!productCount) return;
     const alertCount = state.ingredients.filter(function (item) { return stockInfo(item).status !== "healthy"; }).length;
     const expiringCount = state.ingredients.filter(function (item) {
       const expiry = nearestExpiry(item.id);
       return expiry && expiry.days <= 7;
     }).length;
-    byId("summary-products").textContent = state.ingredients.length;
+    productCount.textContent = state.ingredients.length;
     byId("summary-healthy").textContent = state.ingredients.length - alertCount;
     byId("summary-warnings").textContent = alertCount;
     byId("summary-expiring").textContent = expiringCount;
@@ -110,8 +112,9 @@
 
   function renderCategoryList() {
     const container = byId("category-list");
+    if (!container) return;
     const counts = Object.keys(CATEGORY_LABELS).map(function (key) {
-      return { key: key, label: CATEGORY_LABELS[key], count: state.ingredients.filter(function (item) { return item.category === key; }).length };
+      return { label: CATEGORY_LABELS[key], count: state.ingredients.filter(function (item) { return item.category === key; }).length };
     });
     const max = Math.max(1, ...counts.map(function (entry) { return entry.count; }));
     container.innerHTML = counts.map(function (entry) {
@@ -121,12 +124,16 @@
 
   function renderInventory() {
     const body = byId("inventory-body");
-    const query = byId("inventory-search").value.trim().toLocaleLowerCase("es");
-    const category = byId("category-filter").value;
+    if (!body) return;
+    const search = byId("inventory-search");
+    const filter = byId("category-filter");
+    const query = search ? search.value.trim().toLocaleLowerCase("es") : "";
+    const category = filter ? filter.value : "";
     const filtered = state.ingredients.filter(function (item) {
       return item.name.toLocaleLowerCase("es").includes(query) && (!category || category === item.category);
     });
-    byId("inventory-empty").classList.toggle("hidden", state.ingredients.length > 0);
+    const empty = byId("inventory-empty");
+    if (empty) empty.classList.toggle("hidden", state.ingredients.length > 0);
     if (!filtered.length) {
       body.innerHTML = '<tr><td colspan="5" class="empty-note">No hay productos que coincidan con la búsqueda.</td></tr>';
       return;
@@ -137,25 +144,24 @@
       const progress = Math.max(0, Math.min(100, info.percent));
       const expiryLabel = expiry ? formatDate(expiry.date) : "Sin registrar";
       const expiryClass = expiry && expiry.days <= 7 ? "expiry-dot" : "";
-      const expiryTextClass = expiry ? "" : "expiry-muted";
       return '<tr><td><div class="product-name"><span class="product-avatar">' + (CATEGORY_EMOJI[item.category] || "🍽️") + '</span>' + escapeHtml(item.name) + '</div></td>' +
         '<td><span class="category-pill">' + escapeHtml(CATEGORY_LABELS[item.category] || "Otros") + '</span></td>' +
         '<td><strong>' + formatQuantity(item.on_hand) + '</strong> ' + escapeHtml(item.unit) + '</td>' +
         '<td><div class="stock-level"><div class="stock-track"><div class="stock-fill stock-' + info.status + '" style="width:' + progress + '%"></div></div><span class="stock-text stock-' + info.status + '">' + info.label + ' · ' + Math.round(info.percent) + '%</span></div></td>' +
-        '<td><div class="expiry-cell ' + expiryTextClass + '">' + (expiryClass ? '<span class="' + expiryClass + '" aria-label="Caduca pronto"></span>' : "") + '<span>' + escapeHtml(expiryLabel) + (expiry && expiry.days < 0 ? " · vencido" : "") + '</span></div></td></tr>';
+        '<td><div class="expiry-cell ' + (expiry ? "" : "expiry-muted") + '">' + (expiryClass ? '<span class="' + expiryClass + '" aria-label="Caduca pronto"></span>' : "") + '<span>' + escapeHtml(expiryLabel) + (expiry && expiry.days < 0 ? " · vencido" : "") + '</span></div></td></tr>';
     }).join("");
   }
 
   function renderChart() {
+    const canvas = byId("alerts-chart");
+    if (!canvas || !window.Chart) return;
     const alerts = state.ingredients.filter(function (item) { return stockInfo(item).status !== "healthy"; })
       .sort(function (a, b) {
-        const scoreA = stockInfo(a).percent / Number(a.critical_percent || 1);
-        const scoreB = stockInfo(b).percent / Number(b.critical_percent || 1);
-        return scoreA - scoreB;
+        return stockInfo(a).percent / Number(a.critical_percent || 1) - stockInfo(b).percent / Number(b.critical_percent || 1);
       }).slice(0, 5);
     byId("chart-empty").classList.toggle("hidden", alerts.length > 0);
     if (state.chart) state.chart.destroy();
-    state.chart = new window.Chart(byId("alerts-chart"), {
+    state.chart = new window.Chart(canvas, {
       type: "bar",
       data: {
         labels: alerts.map(function (item) { return item.name; }),
@@ -184,24 +190,30 @@
 
   function renderSelects() {
     const categoryFilter = byId("category-filter");
-    const selectedCategory = categoryFilter.value;
-    categoryFilter.innerHTML = optionMarkup("", "Todas las categorías") + Object.keys(CATEGORY_LABELS).map(function (key) {
-      return optionMarkup(key, CATEGORY_LABELS[key]);
-    }).join("");
-    categoryFilter.value = selectedCategory;
-    byId("stock-product").innerHTML = optionMarkup("", "Selecciona un producto") + state.ingredients.map(function (item) {
-      return optionMarkup(item.id, item.name + " (" + item.unit + ")");
-    }).join("");
-    byId("recipe-ingredient").innerHTML = optionMarkup("", "Selecciona un producto") + state.ingredients.map(function (item) {
-      return optionMarkup(item.id, item.name + " (" + item.unit + ")");
-    }).join("");
+    if (categoryFilter) {
+      const selectedCategory = categoryFilter.value;
+      categoryFilter.innerHTML = optionMarkup("", "Todas las categorías") + Object.keys(CATEGORY_LABELS).map(function (key) {
+        return optionMarkup(key, CATEGORY_LABELS[key]);
+      }).join("");
+      categoryFilter.value = selectedCategory;
+    }
+    ["stock-product", "recipe-ingredient"].forEach(function (id) {
+      const select = byId(id);
+      if (!select) return;
+      select.innerHTML = optionMarkup("", "Selecciona un producto") + state.ingredients.map(function (item) {
+        return optionMarkup(item.id, item.name + " (" + item.unit + ")");
+      }).join("");
+    });
     const dishOptions = optionMarkup("", "Selecciona un platillo") + state.dishes.map(function (dish) { return optionMarkup(dish.id, dish.name); }).join("");
-    byId("recipe-dish").innerHTML = dishOptions;
-    byId("sale-dish").innerHTML = dishOptions;
+    ["recipe-dish", "sale-dish"].forEach(function (id) {
+      const select = byId(id);
+      if (select) select.innerHTML = dishOptions;
+    });
   }
 
   function renderMovements() {
     const body = byId("movements-body");
+    if (!body) return;
     if (!state.movements.length) {
       body.innerHTML = '<tr><td colspan="5" class="empty-note">Aún no hay movimientos registrados.</td></tr>';
       return;
@@ -216,7 +228,10 @@
     }).join("");
   }
 
-  async function submitForm(form, button, action) {
+  function bindForm(formId, action) {
+    const form = byId(formId);
+    if (!form) return;
+    const button = form.querySelector('button[type="submit"]');
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
       button.disabled = true;
@@ -234,7 +249,7 @@
 
   async function start() {
     if (!window.supabase || !config.url || !config.anonKey || config.url.indexOf("TU-PROYECTO") !== -1 || config.anonKey.indexOf("TU_CLAVE") !== -1) {
-      showMessage("Configura la URL y la clave pública de Supabase en supabase-config.js. Después ejecuta supabase.sql en el editor SQL de tu proyecto.", "error");
+      showMessage("Configura la URL y la clave pública de Supabase en supabase-config.js. Ejecuta los SQL numerados en el orden indicado en README.md.", "error");
       return;
     }
     state.client = window.supabase.createClient(config.url, config.anonKey);
@@ -251,22 +266,24 @@
     byId("user-email").textContent = state.user.email || "Cuenta";
     byId("user-avatar").textContent = (state.user.email || "C").charAt(0).toUpperCase();
     byId("today-label").textContent = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    document.querySelectorAll("[data-nav]").forEach(function (link) {
+      link.classList.toggle("active", link.getAttribute("data-nav") === document.body.getAttribute("data-page"));
+    });
     try {
       await loadData();
     } catch (error) {
-      showMessage("No se pudieron cargar los datos: " + error.message + " Revisa que hayas ejecutado supabase.sql.", "error");
+      showMessage("No se pudieron cargar los datos: " + error.message + " Revisa que hayas ejecutado los SQL en orden.", "error");
     }
 
-    byId("inventory-search").addEventListener("input", renderInventory);
-    byId("category-filter").addEventListener("change", renderInventory);
+    if (byId("inventory-search")) byId("inventory-search").addEventListener("input", renderInventory);
+    if (byId("category-filter")) byId("category-filter").addEventListener("change", renderInventory);
     byId("signout-button").addEventListener("click", async function () {
       const result = await state.client.auth.signOut();
       if (result.error) showMessage(result.error.message, "error");
       else window.location.replace("login.html");
     });
 
-    submitForm(byId("product-form"), byId("product-form").querySelector("button[type=submit]"), async function () {
-      const target = Number(byId("product-target").value);
+    bindForm("product-form", async function () {
       const yellow = Number(byId("product-yellow").value);
       const red = Number(byId("product-red").value);
       if (red >= yellow) throw new Error("El porcentaje rojo debe ser menor que el porcentaje amarillo.");
@@ -274,7 +291,7 @@
         name: byId("product-name").value.trim(),
         category: byId("product-category").value,
         unit: byId("product-unit").value.trim(),
-        target_quantity: target,
+        target_quantity: Number(byId("product-target").value),
         warning_percent: yellow,
         critical_percent: red,
         on_hand: 0
@@ -283,7 +300,7 @@
       showMessage("Producto agregado. Registra una compra para ingresar existencias.", "success");
     });
 
-    submitForm(byId("stock-form"), byId("stock-form").querySelector("button[type=submit]"), async function () {
+    bindForm("stock-form", async function () {
       const result = await state.client.rpc("add_stock", {
         p_ingredient_id: byId("stock-product").value,
         p_quantity: Number(byId("stock-quantity").value),
@@ -293,13 +310,13 @@
       showMessage("Compra registrada y existencias actualizadas.", "success");
     });
 
-    submitForm(byId("dish-form"), byId("dish-form").querySelector("button[type=submit]"), async function () {
+    bindForm("dish-form", async function () {
       const result = await state.client.from("dishes").insert({ name: byId("dish-name").value.trim() });
       if (result.error) throw result.error;
       showMessage("Platillo creado. Ahora agrega los ingredientes de su receta.", "success");
     });
 
-    submitForm(byId("recipe-form"), byId("recipe-form").querySelector("button[type=submit]"), async function () {
+    bindForm("recipe-form", async function () {
       const result = await state.client.from("recipe_items").upsert({
         dish_id: byId("recipe-dish").value,
         ingredient_id: byId("recipe-ingredient").value,
@@ -309,7 +326,7 @@
       showMessage("Ingrediente guardado en la receta.", "success");
     });
 
-    submitForm(byId("sale-form"), byId("sale-form").querySelector("button[type=submit]"), async function () {
+    bindForm("sale-form", async function () {
       const result = await state.client.rpc("record_dish_sale", {
         p_dish_id: byId("sale-dish").value,
         p_servings: Number(byId("sale-servings").value)

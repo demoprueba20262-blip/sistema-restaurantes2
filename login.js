@@ -23,7 +23,7 @@
   if (!client) return;
 
   client.auth.getSession().then(function (result) {
-    if (result.data.session) window.location.replace("index.html");
+    if (result.data.session) window.location.replace("resumen.html");
   });
 
   loginForm.addEventListener("submit", async function (event) {
@@ -39,7 +39,7 @@
       showMessage(result.error.message, "error");
       return;
     }
-    window.location.replace("index.html");
+    window.location.replace("resumen.html");
   });
 
   signupButton.addEventListener("click", async function () {
@@ -57,7 +57,7 @@
       return;
     }
     if (result.data.session) {
-      window.location.replace("index.html");
+      window.location.replace("resumen.html");
       return;
     }
     showMessage("Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión.", "success");
