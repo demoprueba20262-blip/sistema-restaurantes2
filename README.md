@@ -35,8 +35,9 @@ Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No s
 1. Abre `login.html`, crea una cuenta e inicia sesión. Si está habilitada la confirmación de correo, confirma el mensaje recibido.
 2. En `inventario.html`, registra cada ingrediente con su categoría, unidad, stock ideal, cantidad inicial opcional y la caducidad de ese lote.
 3. Usa **Reponer inventario** en el resumen o inventario para abrir el formulario rápido de compra; también puedes registrar compras desde `movimientos.html`. Cada compra crea un lote independiente con su fecha de caducidad.
-4. En `recetas.html`, registra platillos y asocia sus ingredientes con la cantidad necesaria por porción. Registra las ventas para que el sistema descuente el inventario automáticamente, consumiendo primero los lotes con fecha de caducidad más próxima.
-5. Consulta el panel `resumen.html` para ver las alertas de stock, la gráfica de los cinco productos que requieren más atención y los lotes que vencen en siete días o menos.
+4. Usa **Agregar producto** al lado del botón de reposición para abrir el formulario de nuevo ingrediente. Puedes registrar el producto con cantidad inicial y fecha de caducidad desde esa ventana.
+5. En `recetas.html`, registra platillos y asocia sus ingredientes con la cantidad necesaria por porción. Registra las ventas para que el sistema descuente el inventario automáticamente, consumiendo primero los lotes con fecha de caducidad más próxima.
+6. Consulta el panel `resumen.html` para ver las alertas de stock, la gráfica de los cinco productos que requieren más atención y los lotes que vencen en siete días o menos.
 
 Los niveles amarillo y rojo se calculan respecto al stock ideal configurado para cada ingrediente. Las cantidades se expresan en la unidad registrada del producto.
 

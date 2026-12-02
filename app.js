@@ -370,6 +370,22 @@
     });
   }
 
+  function bindProductDialog() {
+    const dialog = byId("product-dialog");
+    const openButton = byId("open-product-dialog");
+    const closeButton = byId("close-product-dialog");
+    if (!dialog || !openButton || !closeButton) return;
+    openButton.addEventListener("click", function () {
+      const message = byId("product-form-message");
+      if (message) message.classList.add("hidden");
+      dialog.showModal();
+    });
+    closeButton.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+
   async function start() {
     updateBcvRate();
     window.setInterval(updateBcvRate, 5 * 60 * 1000);
@@ -416,6 +432,7 @@
       else window.location.replace("login.html");
     });
     bindRestockDialog();
+    bindProductDialog();
 
     bindForm("product-form", async function () {
       const yellow = Number(byId("product-yellow").value);

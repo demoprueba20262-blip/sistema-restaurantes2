@@ -27,14 +27,14 @@
         <div class="page-heading"><div><p class="eyebrow">ENTRADAS Y SALIDAS</p><h1>Movimientos de inventario.</h1><p class="subheading">Registra las compras y consulta la actividad de tu cocina.</p></div></div>
         <div id="app-message" class="notice hidden" role="status"></div>
         <article class="panel form-panel standalone-form">
-          <div class="panel-heading"><div><p class="eyebrow">ENTRADA DE EXISTENCIAS</p><h2>Registrar compra</h2></div><span class="panel-icon">＋</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">ENTRADA DE EXISTENCIAS</p><h2>Reponer inventario</h2></div><span class="panel-icon">＋</span></div>
           <p class="form-intro">Añade una entrega al inventario. Cada compra registra un lote y su fecha de caducidad.</p>
           <div id="stock-form-message" class="form-status notice hidden" role="status" aria-live="polite"></div>
           <form id="stock-form" class="form-grid">
             <label class="field field-wide">Producto<select id="stock-product" required><option value="">Selecciona un producto</option></select></label>
             <label class="field">Cantidad recibida<input id="stock-quantity" type="number" min="0.001" step="any" placeholder="Ej. 12" required></label>
             <label class="field">Fecha de caducidad<input id="stock-expiry" type="date"></label>
-            <button class="button button-primary field-wide" type="submit">＋ Registrar compra</button>
+            <button class="button button-primary field-wide" type="submit">＋ Reponer inventario</button>
           </form>
         </article>
         <article class="panel recent-panel movement-history">
