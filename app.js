@@ -16,7 +16,7 @@
     condimentos: "🫙",
     otros: "🍽️"
   };
-  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null, theme: "light" };
+  const state = { client: null, user: null, ingredients: [], dishes: [], recipes: [], lots: [], movements: [], chart: null, theme: "light", purchaseItems: [], customerPurchases: [], inventoryExpenses: [], financeCharts: {} };
   const byId = function (id) { return document.getElementById(id); };
 
   function applyTheme(theme) {
@@ -33,6 +33,7 @@
     if (icon) icon.textContent = state.theme === "dark" ? "☀" : "☾";
     if (label) label.textContent = state.theme === "dark" ? "Claro" : "Oscuro";
     if (byId("alerts-chart") && window.Chart) renderChart();
+    if (byId("finance-income-ves") && window.Chart) renderFinance();
   }
 
   function bindThemeToggle() {
@@ -162,6 +163,28 @@
     renderAll();
   }
 
+  async function loadFinanceData() {
+    const from = new Date();
+    from.setDate(1);
+    from.setHours(0, 0, 0, 0);
+    from.setMonth(from.getMonth() - 5);
+    const results = await Promise.all([
+      state.client.from("customer_purchases")
+        .select("id, amount_paid, currency, payment_method, created_at, customer_purchase_items(servings, dishes(name))")
+        .gte("created_at", from.toISOString())
+        .order("created_at", { ascending: false }),
+      state.client.from("inventory_expenses")
+        .select("id, ingredient_id, quantity, amount_paid, currency, payment_method, created_at, ingredients(name, unit)")
+        .gte("created_at", from.toISOString())
+        .order("created_at", { ascending: false })
+    ]);
+    const failed = results.find(function (result) { return result.error; });
+    if (failed) throw failed.error;
+    state.customerPurchases = results[0].data || [];
+    state.inventoryExpenses = results[1].data || [];
+    renderFinance();
+  }
+
   function renderAll() {
     renderSummary();
     renderCategoryList();
@@ -169,6 +192,7 @@
     renderChart();
     renderSelects();
     renderMovements();
+    renderPurchaseItems();
   }
 
   function renderSummary() {
@@ -281,10 +305,25 @@
       }).join("");
     });
     const dishOptions = optionMarkup("", "Selecciona un platillo") + state.dishes.map(function (dish) { return optionMarkup(dish.id, dish.name); }).join("");
-    ["recipe-dish", "sale-dish"].forEach(function (id) {
+    ["recipe-dish", "purchase-dish"].forEach(function (id) {
       const select = byId(id);
       if (select) select.innerHTML = dishOptions;
     });
+  }
+
+  function renderPurchaseItems() {
+    const container = byId("purchase-items");
+    if (!container) return;
+    if (!state.purchaseItems.length) {
+      container.innerHTML = '<p class="empty-note">Aún no agregas platillos.</p>';
+      return;
+    }
+    container.innerHTML = state.purchaseItems.map(function (item) {
+      const dish = state.dishes.find(function (entry) { return entry.id === item.dishId; });
+      return '<div class="purchase-item"><span class="purchase-item-name">' + escapeHtml(dish ? dish.name : "Platillo") + '</span>' +
+        '<span class="purchase-item-quantity">' + item.servings + (item.servings === 1 ? " porción" : " porciones") + '</span>' +
+        '<button class="purchase-remove" type="button" data-remove-purchase-item="' + escapeHtml(item.dishId) + '" aria-label="Quitar platillo">Quitar</button></div>';
+    }).join("");
   }
 
   function renderMovements() {
@@ -301,6 +340,134 @@
         '<td>' + escapeHtml(movement.ingredients ? movement.ingredients.name : "Producto") + '</td>' +
         '<td>' + (isSale ? "−" : "+") + formatQuantity(Math.abs(movement.quantity)) + ' ' + escapeHtml(movement.ingredients ? movement.ingredients.unit : "") + '</td>' +
         '<td>' + escapeHtml(movement.notes || "—") + '</td><td>' + escapeHtml(date) + '</td></tr>';
+    }).join("");
+  }
+
+  function financeMonthKey(date) {
+    const parsed = new Date(date);
+    return parsed.getFullYear() + "-" + String(parsed.getMonth() + 1).padStart(2, "0");
+  }
+
+  function formatMoney(value, currency) {
+    return new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0) +
+      (currency === "USD" ? " USD" : " Bs.");
+  }
+
+  function renderFinance() {
+    if (!byId("finance-income-ves")) return;
+    const currentMonth = financeMonthKey(new Date());
+    const income = { VES: 0, USD: 0 };
+    const expense = { VES: 0, USD: 0 };
+    state.customerPurchases.forEach(function (item) {
+      if (financeMonthKey(item.created_at) === currentMonth) income[item.currency] += Number(item.amount_paid) || 0;
+    });
+    state.inventoryExpenses.forEach(function (item) {
+      if (financeMonthKey(item.created_at) === currentMonth) expense[item.currency] += Number(item.amount_paid) || 0;
+    });
+
+    byId("finance-income-ves").textContent = formatMoney(income.VES, "VES");
+    byId("finance-expense-ves").textContent = formatMoney(expense.VES, "VES");
+    byId("finance-balance-ves").textContent = formatMoney(income.VES - expense.VES, "VES");
+    byId("finance-income-usd").textContent = formatMoney(income.USD, "USD");
+    byId("finance-expense-usd").textContent = formatMoney(expense.USD, "USD");
+    byId("finance-balance-usd").textContent = formatMoney(income.USD - expense.USD, "USD");
+
+    renderFinanceChart("finance-ves-chart", "VES");
+    renderFinanceChart("finance-usd-chart", "USD");
+    renderFinanceTransactions();
+  }
+
+  function renderFinanceChart(canvasId, currency) {
+    const canvas = byId(canvasId);
+    if (!canvas || !window.Chart) return;
+    const months = [];
+    const firstMonth = new Date();
+    firstMonth.setDate(1);
+    firstMonth.setHours(0, 0, 0, 0);
+    firstMonth.setMonth(firstMonth.getMonth() - 5);
+    for (let index = 0; index < 6; index += 1) {
+      const month = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + index, 1);
+      months.push({
+        key: financeMonthKey(month),
+        label: month.toLocaleDateString("es-VE", { month: "short" })
+      });
+    }
+    const monthValues = function (records) {
+      return months.map(function (month) {
+        return records.reduce(function (total, item) {
+          return item.currency === currency && financeMonthKey(item.created_at) === month.key
+            ? total + (Number(item.amount_paid) || 0)
+            : total;
+        }, 0);
+      });
+    };
+    const dark = state.theme === "dark";
+    if (state.financeCharts[currency]) state.financeCharts[currency].destroy();
+    state.financeCharts[currency] = new window.Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: months.map(function (month) { return month.label; }),
+        datasets: [
+          { label: "Ingresos", data: monthValues(state.customerPurchases), backgroundColor: dark ? "#75bb91" : "#438b67", borderRadius: 5, maxBarThickness: 26 },
+          { label: "Egresos", data: monthValues(state.inventoryExpenses), backgroundColor: dark ? "#e17c68" : "#b84d3e", borderRadius: 5, maxBarThickness: 26 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: dark ? "#d7c9be" : "#746961", usePointStyle: true, boxWidth: 8 } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: dark ? "#b6a99e" : "#9b9088" } },
+          y: { beginAtZero: true, grid: { color: dark ? "#403832" : "#f1ece7" }, ticks: { color: dark ? "#b6a99e" : "#9b9088" } }
+        }
+      }
+    });
+  }
+
+  function renderFinanceTransactions() {
+    const body = byId("finance-transactions-body");
+    if (!body) return;
+    const methodLabels = { efectivo: "Efectivo", tarjeta: "Tarjeta", transferencia: "Transferencia", pago_movil: "Pago móvil", otro: "Otro" };
+    const purchases = state.customerPurchases.map(function (item) {
+      const lines = item.customer_purchase_items || [];
+      const detail = lines.map(function (line) {
+        const dishName = line.dishes && line.dishes.name ? line.dishes.name : "Platillo";
+        return escapeHtml(dishName) + " × " + formatQuantity(line.servings);
+      }).join("<br>");
+      return {
+        type: "income",
+        detail: detail || "Compra de cliente",
+        amount: item.amount_paid,
+        currency: item.currency,
+        method: item.payment_method,
+        createdAt: item.created_at
+      };
+    });
+    const expenses = state.inventoryExpenses.map(function (item) {
+      const ingredient = item.ingredients || {};
+      return {
+        type: "expense",
+        detail: "Reposición: " + escapeHtml(ingredient.name || "Producto") + " · " +
+          formatQuantity(item.quantity) + " " + escapeHtml(ingredient.unit || ""),
+        amount: item.amount_paid,
+        currency: item.currency,
+        method: item.payment_method,
+        createdAt: item.created_at
+      };
+    });
+    const transactions = purchases.concat(expenses).sort(function (a, b) {
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    }).slice(0, 30);
+    if (!transactions.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty-note">Aún no hay ingresos ni egresos registrados para los últimos seis meses.</td></tr>';
+      return;
+    }
+    body.innerHTML = transactions.map(function (item) {
+      const date = new Date(item.createdAt).toLocaleString("es-VE", { dateStyle: "medium", timeStyle: "short" });
+      return '<tr><td><span class="movement-tag ' + (item.type === "expense" ? "sale" : "") + '">' +
+        (item.type === "income" ? "Ingreso" : "Egreso") + '</span></td><td>' + item.detail +
+        '</td><td><strong>' + formatQuantity(item.amount) + '</strong></td><td>' + escapeHtml(item.currency) +
+        '</td><td>' + escapeHtml(methodLabels[item.method] || item.method) + '</td><td>' + escapeHtml(date) + '</td></tr>';
     }).join("");
   }
 
@@ -343,9 +510,16 @@
         }
       } catch (error) {
         const details = error.message || "No se pudo completar la operación.";
-        const message = error.code === "PGRST202" || /could not find the function/i.test(details)
-          ? "Supabase no encuentra la función para agregar productos. Ejecuta sql/06-funcion-nuevo-producto.sql y vuelve a cargar la página."
-          : details;
+        let message = details;
+        if (error.code === "PGRST202" || /could not find the function/i.test(details)) {
+          if (formId === "product-form") {
+            message = "Supabase no encuentra la función para agregar productos. Ejecuta sql/06-funcion-nuevo-producto.sql y vuelve a cargar la página.";
+          } else if (formId === "stock-form") {
+            message = "Supabase no encuentra la función de reposición con costos. Ejecuta sql/08-egresos-reposicion.sql y vuelve a cargar la página.";
+          } else if (formId === "purchase-form") {
+            message = "Supabase no encuentra la función para registrar compras. Ejecuta sql/07-compras-clientes.sql y vuelve a cargar la página.";
+          }
+        }
         showFormMessage(formId, message, "error");
       } finally {
         button.disabled = false;
@@ -383,6 +557,53 @@
     closeButton.addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("click", function (event) {
       if (event.target === dialog) dialog.close();
+    });
+  }
+
+  function bindPurchaseDialog() {
+    const dialog = byId("purchase-dialog");
+    const openButton = byId("open-purchase-dialog");
+    const closeButton = byId("close-purchase-dialog");
+    if (!dialog || !openButton || !closeButton) return;
+    openButton.addEventListener("click", function () {
+      const message = byId("purchase-form-message");
+      if (message) message.classList.add("hidden");
+      renderPurchaseItems();
+      dialog.showModal();
+    });
+    closeButton.addEventListener("click", function () { dialog.close(); });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+
+    byId("add-purchase-item").addEventListener("click", function () {
+      const dishId = byId("purchase-dish").value;
+      const servings = Number(byId("purchase-servings").value);
+      if (!dishId) {
+        showFormMessage("purchase-form", "Selecciona un platillo para agregarlo a la compra.", "error");
+        return;
+      }
+      if (!Number.isInteger(servings) || servings < 1) {
+        showFormMessage("purchase-form", "La cantidad de porciones debe ser un número entero mayor que cero.", "error");
+        return;
+      }
+      const existing = state.purchaseItems.find(function (item) { return item.dishId === dishId; });
+      if (existing) existing.servings += servings;
+      else state.purchaseItems.push({ dishId: dishId, servings: servings });
+      byId("purchase-dish").value = "";
+      byId("purchase-servings").value = "1";
+      const message = byId("purchase-form-message");
+      if (message) message.classList.add("hidden");
+      renderPurchaseItems();
+    });
+
+    byId("purchase-items").addEventListener("click", function (event) {
+      const removeButton = event.target.closest("[data-remove-purchase-item]");
+      if (!removeButton) return;
+      state.purchaseItems = state.purchaseItems.filter(function (item) {
+        return item.dishId !== removeButton.getAttribute("data-remove-purchase-item");
+      });
+      renderPurchaseItems();
     });
   }
 
@@ -433,6 +654,7 @@
     });
     bindRestockDialog();
     bindProductDialog();
+    bindPurchaseDialog();
 
     bindForm("product-form", async function () {
       const yellow = Number(byId("product-yellow").value);
@@ -464,10 +686,13 @@
       const result = await state.client.rpc("add_stock", {
         p_ingredient_id: byId("stock-product").value,
         p_quantity: Number(byId("stock-quantity").value),
-        p_expires_at: byId("stock-expiry").value || null
+        p_expires_at: byId("stock-expiry").value || null,
+        p_amount_paid: Number(byId("stock-amount").value),
+        p_currency: byId("stock-currency").value,
+        p_payment_method: byId("stock-payment").value
       });
       if (result.error) throw result.error;
-      return "Compra registrada y existencias actualizadas.";
+      return "Reposición registrada con su egreso y existencias actualizadas.";
     });
 
     bindForm("dish-form", async function () {
@@ -486,14 +711,33 @@
       return "Ingrediente guardado en la receta.";
     });
 
-    bindForm("sale-form", async function () {
-      const result = await state.client.rpc("record_dish_sale", {
-        p_dish_id: byId("sale-dish").value,
-        p_servings: Number(byId("sale-servings").value)
+    bindForm("purchase-form", async function () {
+      if (!state.purchaseItems.length) throw new Error("Agrega al menos un platillo a la compra.");
+      const amountPaid = Number(byId("purchase-amount").value);
+      if (!Number.isFinite(amountPaid) || amountPaid <= 0) throw new Error("El monto pagado debe ser mayor que cero.");
+      const result = await state.client.rpc("record_customer_purchase", {
+        p_amount_paid: amountPaid,
+        p_currency: byId("purchase-currency").value,
+        p_payment_method: byId("purchase-payment").value,
+        p_items: state.purchaseItems.map(function (item) {
+          return { dish_id: item.dishId, servings: item.servings };
+        })
       });
       if (result.error) throw result.error;
-      return "Venta registrada. El inventario se descontó según la receta.";
+      const itemCount = state.purchaseItems.length;
+      state.purchaseItems = [];
+      renderPurchaseItems();
+      return "Compra del cliente registrada (" + itemCount + (itemCount === 1 ? " platillo)." : " platillos).");
     });
+
+    if (document.body.getAttribute("data-page") === "ingresos") {
+      try {
+        await loadFinanceData();
+      } catch (error) {
+        showMessage("No se pudieron cargar los ingresos y egresos: " + error.message +
+          " Ejecuta sql/07-compras-clientes.sql y sql/08-egresos-reposicion.sql en Supabase.", "error");
+      }
+    }
   }
 
   start();

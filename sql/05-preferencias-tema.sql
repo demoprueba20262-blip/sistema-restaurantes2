@@ -1,4 +1,4 @@
--- PASO 5/5: preferencias visuales guardadas por cuenta. Ejecuta después de 04-funcion-ventas.sql.
+-- PASO 5/8: preferencias visuales guardadas por cuenta. Ejecuta después de 04-funcion-ventas.sql.
 
 create table if not exists public.user_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,

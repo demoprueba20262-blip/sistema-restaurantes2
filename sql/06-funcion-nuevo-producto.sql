@@ -1,4 +1,4 @@
--- PASO 6/6: crea un producto y, opcionalmente, registra su cantidad y caducidad inicial.
+-- PASO 6/8: crea un producto y, opcionalmente, registra su cantidad y caducidad inicial.
 -- Ejecuta después de 05-preferencias-tema.sql.
 
 create or replace function public.create_ingredient_with_stock(

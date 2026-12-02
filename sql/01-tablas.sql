@@ -1,4 +1,4 @@
--- PASO 1/4: crear tablas. Ejecuta este archivo primero en Supabase > SQL Editor.
+-- PASO 1/8: crear tablas. Ejecuta este archivo primero en Supabase > SQL Editor.
 
 create table if not exists public.ingredients (
   id uuid primary key default gen_random_uuid(),

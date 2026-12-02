@@ -23,6 +23,7 @@
         <a class="nav-link" data-nav="resumen" href="resumen.html"><span>▦</span> Resumen</a>
         <a class="nav-link" data-nav="inventario" href="inventario.html"><span>▤</span> Inventario</a>
         <a class="nav-link" data-nav="movimientos" href="movimientos.html"><span>↕</span> Movimientos</a>
+        <a class="nav-link" data-nav="ingresos" href="ingresos.html"><span>$</span> Ingresos</a>
         <a class="nav-link" data-nav="recetas" href="recetas.html"><span>♨</span> Platillos y recetas</a>
       </nav>
       <div class="sidebar-bottom">
@@ -32,9 +33,9 @@
     </aside>
     <main class="main-content">
       <header class="topbar"><div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div><div class="topbar-date" id="today-label"></div><div class="bcv-rate" role="status" aria-live="polite" title="Tipo de cambio oficial publicado por BCV"><span class="bcv-symbol">Bs</span><span class="bcv-rate-copy"><span class="bcv-label">TASA BCV · USD</span><strong id="bcv-rate-value">Consultando...</strong></span><span id="bcv-rate-updated" class="bcv-rate-updated">Actualizando</span></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar al modo oscuro" title="Cambiar al modo oscuro"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Oscuro</span></button><div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div></header>
-      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
+      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="ingresos" href="ingresos.html">Ingresos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
       <section class="page-section">
-        <div class="page-heading"><div><p class="eyebrow">PANEL DE CONTROL</p><h1>Tu cocina, bajo control.</h1><p class="subheading">Un vistazo fresco a tus ingredientes y existencias.</p></div><div class="page-actions"><button id="open-restock-dialog" class="button button-primary" type="button">＋ Reponer inventario</button><button id="open-product-dialog" class="button button-outline" type="button">＋ Agregar producto</button></div></div>
+        <div class="page-heading"><div><p class="eyebrow">PANEL DE CONTROL</p><h1>Tu cocina, bajo control.</h1><p class="subheading">Un vistazo fresco a tus ingredientes y existencias.</p></div><div class="page-actions"><button id="open-restock-dialog" class="button button-primary" type="button">＋ Reponer inventario</button><button id="open-product-dialog" class="button button-outline" type="button">＋ Agregar producto</button><button id="open-purchase-dialog" class="button button-outline" type="button">＋ Registrar compra</button></div></div>
         <div id="app-message" class="notice hidden" role="status"></div>
         <div class="summary-grid">
           <article class="summary-card"><div class="summary-icon icon-terracotta">▤</div><div><p>Productos registrados</p><strong id="summary-products">—</strong><small>En todas las categorías</small></div></article>
@@ -56,6 +57,8 @@
               <label class="field field-wide">Producto<select id="stock-product" required><option value="">Selecciona un producto</option></select></label>
               <label class="field">Cantidad recibida<input id="stock-quantity" type="number" min="0.001" step="any" placeholder="Ej. 12" required></label>
               <label class="field">Fecha de caducidad<input id="stock-expiry" type="date"></label>
+              <label class="field">Monto pagado<div class="money-fields"><input id="stock-amount" type="number" min="0.01" step="0.01" placeholder="Ej. 25.00" required><select id="stock-currency" aria-label="Moneda"><option value="VES">Bs.</option><option value="USD">USD</option></select></div></label>
+              <label class="field">Método de pago<select id="stock-payment" required><option value="">Selecciona método</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="pago_movil">Pago móvil</option><option value="otro">Otro</option></select></label>
               <button class="button button-primary field-wide" type="submit">＋ Reponer inventario</button>
             </form>
           </article>
@@ -75,6 +78,22 @@
               <label class="field">Alerta amarilla (%)<input id="product-yellow" type="number" min="1" max="99" value="50" required></label>
               <label class="field">Alerta roja (%)<input id="product-red" type="number" min="0" max="98" value="20" required></label>
               <button class="button button-primary field-wide" type="submit">＋ Agregar producto al inventario</button>
+            </form>
+          </article>
+        </dialog>
+        <dialog id="purchase-dialog" class="restock-dialog purchase-dialog" aria-labelledby="purchase-dialog-title">
+          <article class="form-panel restock-card">
+            <div class="panel-heading"><div><p class="eyebrow">VENTA A CLIENTE</p><h2 id="purchase-dialog-title">Registrar compra</h2></div><button id="close-purchase-dialog" class="dialog-close" type="button" aria-label="Cerrar ventana">×</button></div>
+            <p class="form-intro">Agrega los platillos de la orden, registra el pago y descuenta automáticamente sus ingredientes.</p>
+            <div id="purchase-form-message" class="form-status notice hidden" role="status" aria-live="polite"></div>
+            <form id="purchase-form" class="form-grid">
+              <label class="field">Platillo<select id="purchase-dish"><option value="">Selecciona un platillo</option></select></label>
+              <label class="field">Porciones<input id="purchase-servings" type="number" min="1" step="1" value="1"></label>
+              <button id="add-purchase-item" class="button button-outline field-wide" type="button">＋ Agregar platillo a la orden</button>
+              <div class="field field-wide"><span class="field-label">Platillos de esta compra</span><div id="purchase-items" class="purchase-items"><p id="purchase-empty" class="empty-note">Aún no agregas platillos.</p></div></div>
+              <label class="field">Monto pagado<div class="money-fields"><input id="purchase-amount" type="number" min="0.01" step="0.01" placeholder="Ej. 25.00" required><select id="purchase-currency" aria-label="Moneda"><option value="VES">Bs.</option><option value="USD">USD</option></select></div></label>
+              <label class="field">Método de pago<select id="purchase-payment" required><option value="">Selecciona método</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="pago_movil">Pago móvil</option><option value="otro">Otro</option></select></label>
+              <button class="button button-primary field-wide" type="submit">Registrar compra y descontar inventario</button>
             </form>
           </article>
         </dialog>

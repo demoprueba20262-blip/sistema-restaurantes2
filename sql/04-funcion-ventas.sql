@@ -1,4 +1,4 @@
--- PASO 4/4: función transaccional para descontar recetas al registrar una venta.
+-- PASO 4/8: función transaccional para descontar recetas al registrar una venta.
 -- Ejecuta después de 03-funcion-compras.sql.
 
 create or replace function public.record_dish_sale(

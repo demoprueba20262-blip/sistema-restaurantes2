@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f2f20">
+  <title>Ingresos — Brasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="app-page" data-page="ingresos">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="resumen.html"><span class="brand-mark">B</span><span>BRASA<small>GESTIÓN DE COCINA</small></span></a>
+      <div class="sidebar-label">MENÚ PRINCIPAL</div>
+      <nav class="side-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="resumen" href="resumen.html"><span>▦</span> Resumen</a>
+        <a class="nav-link" data-nav="inventario" href="inventario.html"><span>▤</span> Inventario</a>
+        <a class="nav-link" data-nav="movimientos" href="movimientos.html"><span>↕</span> Movimientos</a>
+        <a class="nav-link" data-nav="ingresos" href="ingresos.html"><span>$</span> Ingresos</a>
+        <a class="nav-link" data-nav="recetas" href="recetas.html"><span>♨</span> Platillos y recetas</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><span>✦</span><strong>Consejo de cocina</strong><p>Registra el costo al reponer productos para mantener tus egresos al día.</p></div>
+        <button id="signout-button" class="signout-button" type="button"><span>↪</span> Cerrar sesión</button>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div>
+        <div class="topbar-date" id="today-label"></div>
+        <div class="bcv-rate" role="status" aria-live="polite" title="Tipo de cambio oficial publicado por BCV"><span class="bcv-symbol">Bs</span><span class="bcv-rate-copy"><span class="bcv-label">TASA BCV · USD</span><strong id="bcv-rate-value">Consultando...</strong></span><span id="bcv-rate-updated" class="bcv-rate-updated">Actualizando</span></div>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Cambiar al modo oscuro" title="Cambiar al modo oscuro"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Oscuro</span></button>
+        <div class="user-chip"><span id="user-avatar" class="user-avatar">C</span><span id="user-email">Cargando...</span></div>
+      </header>
+      <nav class="mobile-nav" aria-label="Navegación principal"><a data-nav="resumen" href="resumen.html">Resumen</a><a data-nav="inventario" href="inventario.html">Inventario</a><a data-nav="movimientos" href="movimientos.html">Movimientos</a><a data-nav="ingresos" href="ingresos.html">Ingresos</a><a data-nav="recetas" href="recetas.html">Recetas</a></nav>
+      <section class="page-section">
+        <div class="page-heading"><div><p class="eyebrow">RESUMEN FINANCIERO · ESTE MES</p><h1>Ingresos y egresos.</h1><p class="subheading">Ventas de platillos y costos de reposición, separados por moneda.</p></div></div>
+        <div id="app-message" class="notice hidden" role="status"></div>
+        <div class="finance-summary">
+          <article class="summary-card finance-card"><div class="summary-icon icon-green">↗</div><div><p>Ingresos · Bs.</p><strong id="finance-income-ves">—</strong><small>Compras de clientes este mes</small></div></article>
+          <article class="summary-card finance-card"><div class="summary-icon icon-red">↙</div><div><p>Egresos · Bs.</p><strong id="finance-expense-ves">—</strong><small>Reposición de inventario este mes</small></div></article>
+          <article class="summary-card finance-card"><div class="summary-icon icon-terracotta">＝</div><div><p>Balance · Bs.</p><strong id="finance-balance-ves">—</strong><small>Ingresos menos egresos</small></div></article>
+          <article class="summary-card finance-card"><div class="summary-icon icon-green">↗</div><div><p>Ingresos · USD</p><strong id="finance-income-usd">—</strong><small>Compras de clientes este mes</small></div></article>
+          <article class="summary-card finance-card"><div class="summary-icon icon-red">↙</div><div><p>Egresos · USD</p><strong id="finance-expense-usd">—</strong><small>Reposición de inventario este mes</small></div></article>
+          <article class="summary-card finance-card"><div class="summary-icon icon-terracotta">＝</div><div><p>Balance · USD</p><strong id="finance-balance-usd">—</strong><small>Ingresos menos egresos</small></div></article>
+        </div>
+        <div class="finance-chart-grid">
+          <article class="panel finance-chart-panel"><div class="panel-heading"><div><p class="eyebrow">MOVIMIENTO MENSUAL · BOLÍVARES</p><h2>Ingresos y egresos en Bs.</h2></div><span class="panel-icon">Bs</span></div><div class="finance-chart-wrap"><canvas id="finance-ves-chart" aria-label="Gráfica mensual de ingresos y egresos en bolívares"></canvas></div></article>
+          <article class="panel finance-chart-panel"><div class="panel-heading"><div><p class="eyebrow">MOVIMIENTO MENSUAL · DÓLARES</p><h2>Ingresos y egresos en USD</h2></div><span class="panel-icon">$</span></div><div class="finance-chart-wrap"><canvas id="finance-usd-chart" aria-label="Gráfica mensual de ingresos y egresos en dólares"></canvas></div></article>
+        </div>
+        <article class="panel recent-panel finance-history">
+          <div class="panel-heading"><div><p class="eyebrow">REGISTRO FINANCIERO</p><h2>Operaciones recientes</h2></div></div>
+          <div class="table-scroll"><table><thead><tr><th>TIPO</th><th>DETALLE</th><th>MONTO</th><th>MONEDA</th><th>MÉTODO DE PAGO</th><th>FECHA</th></tr></thead><tbody id="finance-transactions-body"><tr><td colspan="6" class="empty-note">Cargando operaciones...</td></tr></tbody></table></div>
+        </article>
+        <p class="finance-footnote">Los egresos incluyen reposiciones registradas después de habilitar el registro de costos. No se convierte entre Bs. y USD.</p>
+        <footer class="page-footer">BRASA · Hecho para que cada ingrediente cuente.</footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
