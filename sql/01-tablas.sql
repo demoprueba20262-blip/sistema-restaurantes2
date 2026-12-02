@@ -4,6 +4,7 @@ create table if not exists public.ingredients (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   name text not null check (char_length(trim(name)) between 1 and 100),
+  supplier_name text constraint ingredients_supplier_name_check check (supplier_name is null or char_length(trim(supplier_name)) between 1 and 100),
   category text not null check (category in ('vegetales', 'lacteos', 'carnes', 'granos', 'condimentos', 'otros')),
   unit text not null check (char_length(trim(unit)) between 1 and 20),
   on_hand numeric(12, 3) not null default 0 check (on_hand >= 0),

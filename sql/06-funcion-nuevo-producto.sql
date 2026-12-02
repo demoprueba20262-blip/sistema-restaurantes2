@@ -1,5 +1,24 @@
 -- PASO 6/8: crea un producto y, opcionalmente, registra su cantidad y caducidad inicial.
--- Ejecuta después de 05-preferencias-tema.sql.
+-- Ejecuta después de 05-preferencias-tema.sql. También actualiza bases ya existentes.
+
+alter table public.ingredients add column if not exists supplier_name text;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.ingredients'::regclass
+      and conname = 'ingredients_supplier_name_check'
+  ) then
+    alter table public.ingredients
+      add constraint ingredients_supplier_name_check
+      check (supplier_name is null or char_length(trim(supplier_name)) between 1 and 100);
+  end if;
+end;
+$$;
+
+drop function if exists public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date);
 
 create or replace function public.create_ingredient_with_stock(
   p_name text,
@@ -9,7 +28,8 @@ create or replace function public.create_ingredient_with_stock(
   p_warning_percent numeric,
   p_critical_percent numeric,
   p_quantity numeric default 0,
-  p_expires_at date default null
+  p_expires_at date default null,
+  p_supplier_name text default null
 )
 returns uuid
 language plpgsql
@@ -29,13 +49,17 @@ begin
   if p_expires_at is not null and p_quantity = 0 then
     raise exception 'Registra una cantidad inicial mayor que cero para guardar su caducidad.';
   end if;
+  if p_supplier_name is not null and char_length(trim(p_supplier_name)) > 100 then
+    raise exception 'El nombre del proveedor no puede superar los 100 caracteres.';
+  end if;
 
   insert into public.ingredients (
-    user_id, name, category, unit, on_hand, target_quantity, warning_percent, critical_percent
+    user_id, name, supplier_name, category, unit, on_hand, target_quantity, warning_percent, critical_percent
   )
   values (
     v_user_id,
     trim(p_name),
+    nullif(trim(p_supplier_name), ''),
     p_category,
     trim(p_unit),
     p_quantity,
@@ -59,7 +83,7 @@ begin
 end;
 $$;
 
-revoke all on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date) from public;
-grant execute on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date) to authenticated;
+revoke all on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date, text) from public;
+grant execute on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date, text) to authenticated;
 
 notify pgrst, 'reload schema';

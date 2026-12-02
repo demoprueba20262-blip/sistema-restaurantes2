@@ -108,6 +108,8 @@ thead { background: #fbf8f4; }
 th { padding: 11px 20px; color: #a3978e; font-size: 9px; font-weight: 700; letter-spacing: .9px; }
 td { padding: 12px 20px; border-top: 1px solid #f1ece7; color: #746961; font-size: 11px; }
 .product-name { display: flex; align-items: center; gap: 10px; color: #473b34; font-size: 12px; font-weight: 600; }
+.product-name-details { display: grid; gap: 3px; }
+.product-supplier-name { color: #9b9088; font-size: 10px; font-weight: 400; }
 .product-avatar { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 8px; background: #f8eee5; font-size: 14px; }
 .category-pill { padding: 5px 8px; border-radius: 20px; background: #f5eee8; color: #877467; font-size: 10px; }
 .stock-level { display: flex; min-width: 110px; align-items: center; gap: 8px; }
@@ -349,6 +351,7 @@ tbody tr:hover { background: rgba(226, 161, 79, .055); }
 :root[data-theme="dark"] tbody tr:hover { background: rgba(226, 161, 79, .07); }
 :root[data-theme="dark"] .product-name,
 :root[data-theme="dark"] .category-count { color: #eee2d8; }
+:root[data-theme="dark"] .product-supplier-name { color: #b7a99e; }
 :root[data-theme="dark"] .product-avatar,
 :root[data-theme="dark"] .category-pill { background: #342a24; color: #dbc5b3; }
 :root[data-theme="dark"] .purchase-item { border-color: #463d36; background: #29231f; }

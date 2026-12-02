@@ -229,7 +229,8 @@
     const query = search ? search.value.trim().toLocaleLowerCase("es") : "";
     const category = filter ? filter.value : "";
     const filtered = state.ingredients.filter(function (item) {
-      return item.name.toLocaleLowerCase("es").includes(query) && (!category || category === item.category);
+      const searchableText = [item.name, item.supplier_name].filter(Boolean).join(" ").toLocaleLowerCase("es");
+      return searchableText.includes(query) && (!category || category === item.category);
     });
     const empty = byId("inventory-empty");
     if (empty) empty.classList.toggle("hidden", state.ingredients.length > 0);
@@ -243,7 +244,10 @@
       const progress = Math.max(0, Math.min(100, info.percent));
       const expiryLabel = expiry ? formatDate(expiry.date) : "Sin registrar";
       const expiryClass = expiry && expiry.days <= 7 ? "expiry-dot" : "";
-      return '<tr><td><div class="product-name"><span class="product-avatar">' + (CATEGORY_EMOJI[item.category] || "🍽️") + '</span>' + escapeHtml(item.name) + '</div></td>' +
+      const supplier = item.supplier_name
+        ? '<small class="product-supplier-name">Proveedor: ' + escapeHtml(item.supplier_name) + '</small>'
+        : "";
+      return '<tr><td><div class="product-name"><span class="product-avatar">' + (CATEGORY_EMOJI[item.category] || "🍽️") + '</span><span class="product-name-details"><span>' + escapeHtml(item.name) + '</span>' + supplier + '</span></div></td>' +
         '<td><span class="category-pill">' + escapeHtml(CATEGORY_LABELS[item.category] || "Otros") + '</span></td>' +
         '<td><strong>' + formatQuantity(item.on_hand) + '</strong> ' + escapeHtml(item.unit) + '</td>' +
         '<td><div class="stock-level"><div class="stock-track"><div class="stock-fill stock-' + info.status + '" style="width:' + progress + '%"></div></div><span class="stock-text stock-' + info.status + '">' + info.label + ' · ' + Math.round(info.percent) + '%</span></div></td>' +
@@ -674,7 +678,8 @@
         p_warning_percent: yellow,
         p_critical_percent: red,
         p_quantity: initialQuantity,
-        p_expires_at: expirationDate
+        p_expires_at: expirationDate,
+        p_supplier_name: byId("product-supplier").value.trim() || null
       });
       if (result.error) throw result.error;
       return initialQuantity > 0
