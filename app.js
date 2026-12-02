@@ -118,7 +118,9 @@
   }
 
   function stockInfo(item) {
-    const percent = item.target_quantity > 0 ? (Number(item.on_hand) / Number(item.target_quantity)) * 100 : 0;
+    const percent = item.target_quantity > 0
+      ? Math.max(0, Math.min(100, (Number(item.on_hand) / Number(item.target_quantity)) * 100))
+      : 0;
     let status = "healthy";
     let label = "Saludable";
     if (percent <= Number(item.critical_percent)) {
