@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8f2f20">
+  <title>Iniciar sesión — Brasa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-layout">
+    <section class="login-art">
+      <a class="brand brand-light" href="login.html"><span class="brand-mark">B</span><span>BRASA<small>GESTIÓN DE COCINA</small></span></a>
+      <div class="login-art-copy"><p class="eyebrow">DEL MERCADO A LA MESA</p><h1>Una cocina bien surtida sabe mejor.</h1><p>Cuida tus ingredientes, reduce desperdicios y mantén cada servicio en marcha.</p></div>
+      <div class="login-art-footer">INVENTARIO INTELIGENTE PARA RESTAURANTES</div>
+    </section>
+    <section class="login-form-side">
+      <div class="login-card">
+        <div class="mobile-brand"><span class="brand-mark">B</span> BRASA</div>
+        <p class="eyebrow">BIENVENIDO A BRASA</p><h2>Tu cocina te espera.</h2><p class="login-subtitle">Ingresa a tu cuenta para gestionar el inventario.</p>
+        <div id="login-message" class="notice hidden" role="status"></div>
+        <form id="login-form" class="login-form">
+          <label class="field">Correo electrónico<input id="email" type="email" autocomplete="email" placeholder="tu@restaurante.com" required></label>
+          <label class="field">Contraseña<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Mínimo 6 caracteres" required></label>
+          <button id="login-button" class="button button-primary login-submit" type="submit">Iniciar sesión <span>→</span></button>
+        </form>
+        <div class="login-divider"><span>¿Primera vez por aquí?</span></div>
+        <button id="signup-button" class="button button-outline login-submit" type="button">Crear una cuenta</button>
+        <p class="login-footnote">Tus productos y movimientos se guardan en tu espacio seguro de Supabase.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
