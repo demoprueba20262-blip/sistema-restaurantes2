@@ -61,3 +61,5 @@ $$;
 
 revoke all on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date) from public;
 grant execute on function public.create_ingredient_with_stock(text, text, text, numeric, numeric, numeric, numeric, date) to authenticated;
+
+notify pgrst, 'reload schema';
