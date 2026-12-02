@@ -34,6 +34,8 @@ En **Authentication → URL Configuration**, configura como URL del sitio la dir
 
 Publica la carpeta raíz del proyecto en Vercel como un proyecto estático. No se requiere backend propio ni variables secretas en Vercel.
 
+Vercel agrega tres encabezados HTTP de seguridad desde `vercel.json`: `X-Content-Type-Options: nosniff` evita que el navegador interprete archivos con un tipo distinto al declarado; `Referrer-Policy: strict-origin-when-cross-origin` limita la información de referencia enviada a otros sitios; y `X-Frame-Options: SAMEORIGIN` impide que otros sitios inserten la aplicación en un marco, sin bloquear marcos del mismo origen.
+
 ## Uso
 
 1. Abre `login.html`, crea una cuenta e inicia sesión. Si está habilitada la confirmación de correo, confirma el mensaje recibido.
