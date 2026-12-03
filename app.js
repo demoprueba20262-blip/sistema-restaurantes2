@@ -93,6 +93,10 @@
       const isOpening = menu.classList.contains("hidden");
       menu.classList.toggle("hidden", !isOpening);
       toggle.setAttribute("aria-expanded", String(isOpening));
+      if (isOpening) {
+        const firstAction = menu.querySelector("button");
+        if (firstAction) window.setTimeout(function () { firstAction.focus(); }, 0);
+      }
     });
     closeButton.addEventListener("click", function () { closeMenu(true); });
     document.addEventListener("click", function (event) {
@@ -100,6 +104,20 @@
     });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape" && !menu.classList.contains("hidden")) closeMenu(true);
+      if (event.key === "Tab" && !menu.classList.contains("hidden")) {
+        const controls = Array.from(menu.querySelectorAll("button:not([disabled]), a[href]"));
+        if (!controls.length) return;
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        }
+        if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     });
   }
 
@@ -265,12 +283,15 @@
         bannerLabel.textContent = "ACCIONES REQUERIDAS";
         bannerText.textContent = alertCount + (alertCount === 1 ? " producto necesita reposición" : " productos necesitan reposición") +
           (expiringCount > 0 ? " y " + expiringCount + (expiringCount === 1 ? " caduca pronto." : " caducan pronto.") : ".");
+        banner.className = "priority-banner";
       } else if (expiringCount > 0) {
         bannerLabel.textContent = "CADUCIDAD PRÓXIMA";
         bannerText.textContent = expiringCount + (expiringCount === 1 ? " producto caduca en los próximos 7 días." : " productos caducan en los próximos 7 días.");
+        banner.className = "priority-banner";
       } else {
         bannerLabel.textContent = "INVENTARIO SALUDABLE";
         bannerText.textContent = "No hay productos con alertas de stock o caducidad.";
+        banner.className = "priority-banner is-clear";
       }
     }
   }
@@ -292,11 +313,19 @@
     if (!body) return;
     const search = byId("inventory-search");
     const filter = byId("category-filter");
+    const statusFilter = byId("status-filter");
     const query = search ? search.value.trim().toLocaleLowerCase("es") : "";
     const category = filter ? filter.value : "";
+    const status = statusFilter ? statusFilter.value : "";
     const filtered = state.ingredients.filter(function (item) {
       const searchableText = [item.name, item.supplier_name].filter(Boolean).join(" ").toLocaleLowerCase("es");
-      return searchableText.includes(query) && (!category || category === item.category);
+      const stockStatus = stockInfo(item).status;
+      const expiry = nearestExpiry(item.id);
+      const statusMatches = !status ||
+        (status === "atencion" && stockStatus !== "healthy") ||
+        (status === "caducidad" && expiry && expiry.days <= 7) ||
+        (status === "saludable" && stockStatus === "healthy");
+      return searchableText.includes(query) && (!category || category === item.category) && statusMatches;
     });
     const empty = byId("inventory-empty");
     if (empty) empty.classList.toggle("hidden", state.ingredients.length > 0);
@@ -310,6 +339,13 @@
       const progress = Math.max(0, Math.min(100, info.percent));
       const expiryLabel = expiry ? formatDate(expiry.date) : "Sin registrar";
       const expiryClass = expiry && expiry.days <= 7 ? "expiry-dot" : "";
+      let expiryText = expiryLabel;
+      if (expiry) {
+        if (expiry.days < 0) expiryText = "Vencido · " + expiryLabel;
+        else if (expiry.days === 0) expiryText = "Caduca hoy · " + expiryLabel;
+        else if (expiry.days === 1) expiryText = "Caduca mañana · " + expiryLabel;
+        else if (expiry.days <= 7) expiryText = "Caduca en " + expiry.days + " días · " + expiryLabel;
+      }
       const supplier = item.supplier_name
         ? '<small class="product-supplier-name">Proveedor: ' + escapeHtml(item.supplier_name) + '</small>'
         : "";
@@ -317,7 +353,7 @@
         '<td><span class="category-pill">' + escapeHtml(CATEGORY_LABELS[item.category] || "Otros") + '</span></td>' +
         '<td><strong>' + formatQuantity(item.on_hand) + '</strong> ' + escapeHtml(item.unit) + '</td>' +
         '<td><div class="stock-level"><div class="stock-track"><div class="stock-fill stock-' + info.status + '" style="width:' + progress + '%"></div></div><span class="stock-text stock-' + info.status + '">' + info.label + ' · ' + Math.round(info.percent) + '%</span></div></td>' +
-        '<td><div class="expiry-cell ' + (expiry ? "" : "expiry-muted") + '">' + (expiryClass ? '<span class="' + expiryClass + '" aria-label="Caduca pronto"></span>' : "") + '<span>' + escapeHtml(expiryLabel) + (expiry && expiry.days < 0 ? " · vencido" : "") + '</span></div></td></tr>';
+        '<td><div class="expiry-cell ' + (expiry ? "" : "expiry-muted") + '">' + (expiryClass ? '<span class="' + expiryClass + '" aria-label="Estado de caducidad"></span>' : "") + '<span>' + escapeHtml(expiryText) + '</span></div></td></tr>';
     }).join("");
   }
 
@@ -477,9 +513,45 @@
       const unitPrice = dish ? Number(currency === "USD" ? dish.sale_price_usd : dish.sale_price_ves) : 0;
       const lineTotal = unitPrice > 0 ? formatCurrency(unitPrice * item.servings, currency) : "Precio pendiente";
       return '<div class="purchase-item"><span class="purchase-item-name">' + escapeHtml(dish ? dish.name : "Platillo") + '</span>' +
-        '<span class="purchase-item-quantity">' + item.servings + (item.servings === 1 ? " porción · " : " porciones · ") + escapeHtml(lineTotal) + '</span>' +
+        '<span class="purchase-item-quantity"><label>Porciones <input class="purchase-servings-input" type="number" min="1" step="1" value="' + item.servings + '" data-edit-purchase-item="' + escapeHtml(item.dishId) + '" aria-label="Porciones de ' + escapeHtml(dish ? dish.name : "platillo") + '"></label><span>' + escapeHtml(lineTotal) + '</span></span>' +
         '<button class="purchase-remove" type="button" data-remove-purchase-item="' + escapeHtml(item.dishId) + '" aria-label="Quitar platillo">Quitar</button></div>';
     }).join("");
+    updatePurchasePreview();
+  }
+
+  function updatePurchasePreview() {
+    const preview = byId("purchase-preview");
+    if (!preview) return;
+    if (!state.purchaseItems.length) {
+      preview.textContent = "Agrega platillos para revisar el impacto de la compra.";
+      preview.className = "operation-preview field-wide";
+      return;
+    }
+    const currency = byId("purchase-currency").value;
+    let servings = 0;
+    let dishNames = [];
+    const requiredIngredients = {};
+    state.purchaseItems.forEach(function (item) {
+      servings += item.servings;
+      const dish = state.dishes.find(function (entry) { return entry.id === item.dishId; });
+      if (dish) dishNames.push(dish.name + " × " + item.servings);
+      state.recipes.filter(function (recipe) { return recipe.dish_id === item.dishId; }).forEach(function (recipe) {
+        requiredIngredients[recipe.ingredient_id] = (requiredIngredients[recipe.ingredient_id] || 0) +
+          Number(recipe.quantity_per_serving) * item.servings;
+      });
+    });
+    const amount = byId("purchase-amount").value;
+    const shortages = Object.keys(requiredIngredients).map(function (ingredientId) {
+      const ingredient = state.ingredients.find(function (item) { return item.id === ingredientId; });
+      return ingredient && requiredIngredients[ingredientId] > Number(ingredient.on_hand)
+        ? ingredient.name
+        : null;
+    }).filter(Boolean);
+    preview.className = "operation-preview field-wide is-ready";
+    preview.textContent = "Resumen: " + dishNames.join(", ") + ". " + servings +
+      (servings === 1 ? " porción. " : " porciones. ") +
+      (amount ? "Total: " + amount + " " + currency + "." : "Precio pendiente.") +
+      (shortages.length ? " Stock insuficiente: " + shortages.join(", ") + "." : " Las existencias alcanzan para esta venta.");
   }
 
   function updatePurchaseAmount() {
@@ -502,6 +574,29 @@
       total += price * item.servings;
     }
     amountInput.value = total.toFixed(2);
+    updatePurchasePreview();
+  }
+
+  function updateStockPreview() {
+    const preview = byId("stock-preview");
+    const select = byId("stock-product");
+    const quantityInput = byId("stock-quantity");
+    if (!preview || !select || !quantityInput) return;
+    const ingredient = state.ingredients.find(function (item) { return item.id === select.value; });
+    const quantity = Number(quantityInput.value);
+    if (!ingredient || !Number.isFinite(quantity) || quantity <= 0) {
+      preview.textContent = "Selecciona un producto y una cantidad para ver el impacto.";
+      preview.className = "operation-preview field-wide";
+      return;
+    }
+    const finalQuantity = Number(ingredient.on_hand) + quantity;
+    const ideal = Number(ingredient.target_quantity);
+    const remaining = Math.max(0, ideal - finalQuantity);
+    preview.className = "operation-preview field-wide is-ready";
+    preview.textContent = "Resumen: " + ingredient.name + " pasará de " +
+      formatQuantity(ingredient.on_hand) + " " + ingredient.unit + " a " +
+      formatQuantity(finalQuantity) + " " + ingredient.unit +
+      (remaining > 0 ? ". Aún faltarán " + formatQuantity(remaining) + " " + ingredient.unit + " para el stock ideal." : ". Alcanzará o superará el stock ideal.");
   }
 
   function renderMovements() {
@@ -661,6 +756,45 @@
     message.classList.remove("hidden");
   }
 
+  function bindDialogLifecycle(dialogId, openButtonId, closeButtonId) {
+    const dialog = byId(dialogId);
+    const openButton = byId(openButtonId);
+    const closeButton = byId(closeButtonId);
+    if (!dialog || !openButton || !closeButton) return;
+    const form = dialog.querySelector("form");
+
+    function closeWithGuard() {
+      if (form && form.dataset.dirty === "true") {
+        if (!window.confirm("Hay cambios sin guardar. ¿Deseas cerrar esta ventana?")) return;
+      }
+      dialog.close();
+    }
+
+    openButton.addEventListener("click", function () {
+      if (form) {
+        form.dataset.dirty = "false";
+        if (!form.dataset.lifecycleBound) {
+          form.querySelectorAll("input, select").forEach(function (field) {
+            field.addEventListener("input", function () { form.dataset.dirty = "true"; });
+            field.addEventListener("change", function () { form.dataset.dirty = "true"; });
+          });
+          form.dataset.lifecycleBound = "true";
+        }
+      }
+      const message = dialog.querySelector(".form-status");
+      if (message) message.classList.add("hidden");
+      dialog.showModal();
+    });
+    closeButton.addEventListener("click", closeWithGuard);
+    dialog.addEventListener("cancel", function (event) {
+      event.preventDefault();
+      closeWithGuard();
+    });
+    dialog.addEventListener("click", function (event) {
+      if (event.target === dialog) closeWithGuard();
+    });
+  }
+
   function bindForm(formId, action) {
     const form = byId(formId);
     if (!form) return;
@@ -668,11 +802,26 @@
     const originalButtonText = button.textContent;
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
+      let confirmation = "Confirma que deseas guardar esta operación.";
+      if (formId === "stock-form") {
+        const product = byId("stock-product").selectedOptions[0];
+        confirmation = "¿Reponer " + (byId("stock-quantity").value || "0") + " unidades de " +
+          (product ? product.text : "este producto") + " por " + (byId("stock-amount").value || "0") +
+          " " + (byId("stock-currency").value || "") + "?";
+      } else if (formId === "purchase-form") {
+        confirmation = "¿Registrar la compra por " + (byId("purchase-amount").value || "0") +
+          " " + (byId("purchase-currency").value || "") + " y descontar sus ingredientes?";
+      } else if (formId === "product-form") {
+        confirmation = "¿Agregar el producto " + (byId("product-name").value.trim() || "nuevo") +
+          " al inventario?";
+      }
+      if (!window.confirm(confirmation)) return;
       button.disabled = true;
       button.textContent = "Guardando...";
       try {
         const successMessage = await action();
         form.reset();
+        form.dataset.dirty = "false";
         const dialog = form.closest("dialog");
         if (dialog && dialog.open) {
           dialog.close();
@@ -714,14 +863,17 @@
     const openButton = byId("open-restock-dialog");
     const closeButton = byId("close-restock-dialog");
     if (!dialog || !openButton || !closeButton) return;
+    bindDialogLifecycle("restock-dialog", "open-restock-dialog", "close-restock-dialog");
     openButton.addEventListener("click", function () {
       const message = byId("stock-form-message");
       if (message) message.classList.add("hidden");
-      dialog.showModal();
+      updateStockPreview();
     });
-    closeButton.addEventListener("click", function () { dialog.close(); });
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) dialog.close();
+    byId("stock-product").addEventListener("change", updateStockPreview);
+    byId("stock-quantity").addEventListener("input", updateStockPreview);
+    dialog.addEventListener("close", function () {
+      const form = byId("stock-form");
+      if (form) form.dataset.dirty = "false";
     });
   }
 
@@ -730,14 +882,14 @@
     const openButton = byId("open-product-dialog");
     const closeButton = byId("close-product-dialog");
     if (!dialog || !openButton || !closeButton) return;
+    bindDialogLifecycle("product-dialog", "open-product-dialog", "close-product-dialog");
     openButton.addEventListener("click", function () {
       const message = byId("product-form-message");
       if (message) message.classList.add("hidden");
-      dialog.showModal();
     });
-    closeButton.addEventListener("click", function () { dialog.close(); });
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) dialog.close();
+    dialog.addEventListener("close", function () {
+      const form = byId("product-form");
+      if (form) form.dataset.dirty = "false";
     });
   }
 
@@ -772,22 +924,24 @@
     const openButton = byId("open-purchase-dialog");
     const closeButton = byId("close-purchase-dialog");
     if (!dialog || !openButton || !closeButton) return;
+    bindDialogLifecycle("purchase-dialog", "open-purchase-dialog", "close-purchase-dialog");
     openButton.addEventListener("click", function () {
       const message = byId("purchase-form-message");
       if (message) message.classList.add("hidden");
       renderPurchaseItems();
       updatePurchaseAmount();
-      dialog.showModal();
+      updatePurchasePreview();
     });
-    closeButton.addEventListener("click", function () { dialog.close(); });
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) dialog.close();
+    dialog.addEventListener("close", function () {
+      const form = byId("purchase-form");
+      if (form) form.dataset.dirty = "false";
     });
 
     byId("purchase-currency").addEventListener("change", function () {
       renderPurchaseItems();
       updatePurchaseAmount();
     });
+    byId("purchase-amount").addEventListener("input", updatePurchasePreview);
     byId("add-purchase-item").addEventListener("click", function () {
       const dishId = byId("purchase-dish").value;
       const servings = Number(byId("purchase-servings").value);
@@ -816,6 +970,22 @@
       state.purchaseItems = state.purchaseItems.filter(function (item) {
         return item.dishId !== removeButton.getAttribute("data-remove-purchase-item");
       });
+      renderPurchaseItems();
+      updatePurchaseAmount();
+    });
+    byId("purchase-items").addEventListener("change", function (event) {
+      const input = event.target.closest("[data-edit-purchase-item]");
+      if (!input) return;
+      const servings = Number(input.value);
+      if (!Number.isInteger(servings) || servings < 1) {
+        showFormMessage("purchase-form", "La cantidad de porciones debe ser un número entero mayor que cero.", "error");
+        input.value = "1";
+        return;
+      }
+      const item = state.purchaseItems.find(function (entry) {
+        return entry.dishId === input.getAttribute("data-edit-purchase-item");
+      });
+      if (item) item.servings = servings;
       renderPurchaseItems();
       updatePurchaseAmount();
     });
@@ -867,6 +1037,14 @@
 
     if (byId("inventory-search")) byId("inventory-search").addEventListener("input", renderInventory);
     if (byId("category-filter")) byId("category-filter").addEventListener("change", renderInventory);
+    if (byId("status-filter")) {
+      const requestedStatus = new URLSearchParams(window.location.search).get("estado");
+      if (["atencion", "caducidad", "saludable"].includes(requestedStatus)) {
+        byId("status-filter").value = requestedStatus;
+        renderInventory();
+      }
+      byId("status-filter").addEventListener("change", renderInventory);
+    }
     byId("signout-button").addEventListener("click", async function () {
       const result = await state.client.auth.signOut();
       if (result.error) showMessage(result.error.message, "error");

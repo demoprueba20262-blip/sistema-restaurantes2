@@ -27,7 +27,7 @@
         <div class="page-heading"><div><p class="eyebrow">EXISTENCIAS ACTUALES</p><h1>Inventario de materia prima.</h1><p class="subheading">Consulta tus ingredientes, cantidades y niveles de alerta.</p></div><div class="page-actions"><button id="open-restock-dialog" class="button button-primary" type="button">＋ Reponer inventario</button><button id="open-product-dialog" class="button button-outline" type="button">＋ Agregar producto</button><button id="open-purchase-dialog" class="button button-outline" type="button">＋ Registrar compra</button></div></div>
         <div id="app-message" class="notice hidden" role="status"></div>
         <article class="panel inventory-panel">
-          <div class="panel-heading inventory-heading"><div><p class="eyebrow">DESPENSA</p><h2>Productos registrados</h2></div><div class="table-tools"><input id="inventory-search" class="search-input" type="search" placeholder="Buscar producto..." aria-label="Buscar producto"><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select></div></div>
+          <div class="panel-heading inventory-heading"><div><p class="eyebrow">DESPENSA</p><h2>Productos registrados</h2></div><div class="table-tools"><input id="inventory-search" class="search-input" type="search" placeholder="Buscar producto..." aria-label="Buscar producto"><select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select><select id="status-filter" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="atencion">Necesitan atención</option><option value="caducidad">Caducan pronto</option><option value="saludable">Stock saludable</option></select></div></div>
           <div class="table-scroll"><table><thead><tr><th>PRODUCTO</th><th>CATEGORÍA</th><th>DISPONIBLE</th><th>NIVEL DE STOCK</th><th>CADUCIDAD</th></tr></thead><tbody id="inventory-body"><tr><td colspan="5" class="empty-note">Cargando inventario...</td></tr></tbody></table></div>
           <p id="inventory-empty" class="empty-note hidden">Aún no tienes productos. Agrega tu primer ingrediente en el formulario de abajo.</p>
         </article>
@@ -42,6 +42,7 @@
               <label class="field">Fecha de caducidad<input id="stock-expiry" type="date"></label>
               <label class="field">Monto pagado<div class="money-fields"><input id="stock-amount" type="number" min="0.01" step="0.01" placeholder="Ej. 25.00" required><select id="stock-currency" aria-label="Moneda"><option value="VES">Bs.</option><option value="USD">USD</option></select></div></label>
               <label class="field">Método de pago<select id="stock-payment" required><option value="">Selecciona método</option><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="pago_movil">Pago móvil</option><option value="otro">Otro</option></select></label>
+              <div id="stock-preview" class="operation-preview field-wide" aria-live="polite">Selecciona un producto y una cantidad para ver el impacto.</div>
               <button class="button button-primary field-wide" type="submit">＋ Reponer inventario</button>
             </form>
           </article>
