@@ -39,6 +39,11 @@
       <section class="page-section">
         <div class="page-heading"><div><p class="eyebrow">PANEL DE CONTROL</p><h1>Tu cocina, bajo control.</h1><p class="subheading">Un vistazo fresco a tus ingredientes y existencias.</p></div><div class="page-actions"><button id="open-restock-dialog" class="button button-primary" type="button"><span aria-hidden="true">＋</span> Reponer inventario</button><button id="open-product-dialog" class="button button-outline" type="button"><span aria-hidden="true">＋</span> Agregar producto</button><button id="open-purchase-dialog" class="button button-outline" type="button"><span aria-hidden="true">＋</span> Registrar compra</button></div></div>
         <div id="app-message" class="notice hidden" role="status"></div>
+        <a id="priority-banner" class="priority-banner" href="inventario.html" aria-live="polite">
+          <span class="priority-banner-icon" aria-hidden="true">!</span>
+          <div><span id="priority-banner-label">REVISIÓN PRIORITARIA</span><strong id="priority-banner-text">Consultando el estado del inventario...</strong></div>
+          <span class="priority-banner-action">Revisar inventario <span aria-hidden="true">→</span></span>
+        </a>
         <div class="summary-grid">
           <a class="summary-card summary-card-warning" href="inventario.html"><div class="summary-icon icon-amber" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5m0 4h.01M10.3 3.8 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/></svg></div><div><p>Necesitan atención</p><strong id="summary-warnings">—</strong><small>Stock bajo o crítico</small></div><span class="summary-card-arrow" aria-hidden="true">→</span></a>
           <a class="summary-card summary-card-expiring" href="inventario.html"><div class="summary-icon icon-red" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></div><div><p>Caducan pronto</p><strong id="summary-expiring">—</strong><small>En los próximos 7 días</small></div><span class="summary-card-arrow" aria-hidden="true">→</span></a>

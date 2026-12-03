@@ -256,6 +256,23 @@
     byId("summary-healthy").textContent = state.ingredients.length - alertCount;
     byId("summary-warnings").textContent = alertCount;
     byId("summary-expiring").textContent = expiringCount;
+    const banner = byId("priority-banner");
+    if (banner) {
+      const bannerText = byId("priority-banner-text");
+      const bannerLabel = byId("priority-banner-label");
+      banner.classList.toggle("is-clear", alertCount === 0 && expiringCount === 0);
+      if (alertCount > 0) {
+        bannerLabel.textContent = "ACCIONES REQUERIDAS";
+        bannerText.textContent = alertCount + (alertCount === 1 ? " producto necesita reposición" : " productos necesitan reposición") +
+          (expiringCount > 0 ? " y " + expiringCount + (expiringCount === 1 ? " caduca pronto." : " caducan pronto.") : ".");
+      } else if (expiringCount > 0) {
+        bannerLabel.textContent = "CADUCIDAD PRÓXIMA";
+        bannerText.textContent = expiringCount + (expiringCount === 1 ? " producto caduca en los próximos 7 días." : " productos caducan en los próximos 7 días.");
+      } else {
+        bannerLabel.textContent = "INVENTARIO SALUDABLE";
+        bannerText.textContent = "No hay productos con alertas de stock o caducidad.";
+      }
+    }
   }
 
   function renderCategoryList() {
@@ -497,9 +514,10 @@
     body.innerHTML = state.movements.map(function (movement) {
       const isSale = movement.movement_type === "sale";
       const date = new Date(movement.created_at).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
+      const quantityClass = isSale ? "movement-quantity movement-quantity-sale" : "movement-quantity movement-quantity-entry";
       return '<tr><td data-label="Tipo"><span class="movement-tag ' + (isSale ? "sale" : "") + '">' + (isSale ? "Venta" : "Compra") + '</span></td>' +
         '<td data-label="Producto">' + escapeHtml(movement.ingredients ? movement.ingredients.name : "Producto") + '</td>' +
-        '<td data-label="Cantidad">' + (isSale ? "−" : "+") + formatQuantity(Math.abs(movement.quantity)) + ' ' + escapeHtml(movement.ingredients ? movement.ingredients.unit : "") + '</td>' +
+        '<td data-label="Cantidad"><span class="' + quantityClass + '">' + (isSale ? "−" : "+") + formatQuantity(Math.abs(movement.quantity)) + ' ' + escapeHtml(movement.ingredients ? movement.ingredients.unit : "") + '</span></td>' +
         '<td data-label="Detalle">' + escapeHtml(movement.notes || "—") + '</td><td data-label="Fecha">' + escapeHtml(date) + '</td></tr>';
     }).join("");
   }
