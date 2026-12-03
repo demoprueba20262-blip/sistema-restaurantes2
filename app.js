@@ -328,12 +328,32 @@
       options: {
         indexAxis: "y",
         maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (context) { return context.raw + "% del stock ideal"; } } } },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: function (context) { return context.raw + "% del stock ideal"; } } }
+        },
         scales: {
           x: { min: 0, max: 100, grid: { color: darkMode ? "#403832" : "#f1ece7" }, ticks: { callback: function (value) { return value + "%"; }, color: darkMode ? "#b6a99e" : "#9b9088", font: { size: 9 } } },
           y: { grid: { display: false }, ticks: { color: darkMode ? "#ddd0c5" : "#685d55", font: { size: 10 } } }
+        },
+        layout: { padding: { right: 24 } },
+        animation: { duration: 500 }
+      },
+      plugins: [{
+        id: "stock-values",
+        afterDatasetsDraw: function (chart) {
+          const context = chart.ctx;
+          context.save();
+          context.fillStyle = darkMode ? "#e7ddd4" : "#4d433d";
+          context.font = "600 10px DM Sans, sans-serif";
+          context.textAlign = "left";
+          context.textBaseline = "middle";
+          chart.getDatasetMeta(0).data.forEach(function (bar, index) {
+            context.fillText(chart.data.datasets[0].data[index] + "%", bar.x + 8, bar.y);
+          });
+          context.restore();
         }
-      }
+      }]
     });
   }
 
@@ -477,10 +497,10 @@
     body.innerHTML = state.movements.map(function (movement) {
       const isSale = movement.movement_type === "sale";
       const date = new Date(movement.created_at).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" });
-      return '<tr><td><span class="movement-tag ' + (isSale ? "sale" : "") + '">' + (isSale ? "Venta" : "Compra") + '</span></td>' +
-        '<td>' + escapeHtml(movement.ingredients ? movement.ingredients.name : "Producto") + '</td>' +
-        '<td>' + (isSale ? "−" : "+") + formatQuantity(Math.abs(movement.quantity)) + ' ' + escapeHtml(movement.ingredients ? movement.ingredients.unit : "") + '</td>' +
-        '<td>' + escapeHtml(movement.notes || "—") + '</td><td>' + escapeHtml(date) + '</td></tr>';
+      return '<tr><td data-label="Tipo"><span class="movement-tag ' + (isSale ? "sale" : "") + '">' + (isSale ? "Venta" : "Compra") + '</span></td>' +
+        '<td data-label="Producto">' + escapeHtml(movement.ingredients ? movement.ingredients.name : "Producto") + '</td>' +
+        '<td data-label="Cantidad">' + (isSale ? "−" : "+") + formatQuantity(Math.abs(movement.quantity)) + ' ' + escapeHtml(movement.ingredients ? movement.ingredients.unit : "") + '</td>' +
+        '<td data-label="Detalle">' + escapeHtml(movement.notes || "—") + '</td><td data-label="Fecha">' + escapeHtml(date) + '</td></tr>';
     }).join("");
   }
 
