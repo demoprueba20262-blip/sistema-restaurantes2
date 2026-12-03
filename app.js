@@ -304,7 +304,9 @@
     });
     const max = Math.max(1, ...counts.map(function (entry) { return entry.count; }));
     container.innerHTML = counts.map(function (entry) {
-      return '<div class="category-row"><span>' + entry.label + '</span><div class="category-track"><div class="category-fill" style="width:' + Math.round((entry.count / max) * 100) + '%"></div></div><span class="category-count">' + entry.count + '</span></div>';
+      const percent = Math.round((entry.count / max) * 100);
+      const bucket = Math.min(100, Math.round(percent / 10) * 10);
+      return '<div class="category-row"><span>' + entry.label + '</span><div class="category-track"><div class="category-fill width-' + bucket + '"></div></div><span class="category-count">' + entry.count + '</span></div>';
     }).join("");
   }
 
@@ -337,6 +339,7 @@
       const info = stockInfo(item);
       const expiry = nearestExpiry(item.id);
       const progress = Math.max(0, Math.min(100, info.percent));
+      const progressBucket = Math.min(100, Math.round(progress / 10) * 10);
       const expiryLabel = expiry ? formatDate(expiry.date) : "Sin registrar";
       const expiryClass = expiry && expiry.days <= 7 ? "expiry-dot" : "";
       let expiryText = expiryLabel;
@@ -352,7 +355,7 @@
       return '<tr><td><div class="product-name"><span class="product-avatar">' + (CATEGORY_EMOJI[item.category] || "🍽️") + '</span><span class="product-name-details"><span>' + escapeHtml(item.name) + '</span>' + supplier + '</span></div></td>' +
         '<td><span class="category-pill">' + escapeHtml(CATEGORY_LABELS[item.category] || "Otros") + '</span></td>' +
         '<td><strong>' + formatQuantity(item.on_hand) + '</strong> ' + escapeHtml(item.unit) + '</td>' +
-        '<td><div class="stock-level"><div class="stock-track"><div class="stock-fill stock-' + info.status + '" style="width:' + progress + '%"></div></div><span class="stock-text stock-' + info.status + '">' + info.label + ' · ' + Math.round(info.percent) + '%</span></div></td>' +
+        '<td><div class="stock-level"><div class="stock-track"><div class="stock-fill stock-' + info.status + ' width-' + progressBucket + '"></div></div><span class="stock-text stock-' + info.status + '">' + info.label + ' · ' + Math.round(info.percent) + '%</span></div></td>' +
         '<td><div class="expiry-cell ' + (expiry ? "" : "expiry-muted") + '">' + (expiryClass ? '<span class="' + expiryClass + '" aria-label="Estado de caducidad"></span>' : "") + '<span>' + escapeHtml(expiryText) + '</span></div></td></tr>';
     }).join("");
   }

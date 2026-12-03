@@ -481,6 +481,17 @@ td { padding: 12px 20px; border-top: 1px solid #f1ece7; color: #746961; font-siz
 .stock-fill.stock-healthy { background: var(--green); }
 .stock-fill.stock-warning { background: var(--yellow); }
 .stock-fill.stock-critical { background: var(--red); }
+.width-0 { width: 0%; }
+.width-10 { width: 10%; }
+.width-20 { width: 20%; }
+.width-30 { width: 30%; }
+.width-40 { width: 40%; }
+.width-50 { width: 50%; }
+.width-60 { width: 60%; }
+.width-70 { width: 70%; }
+.width-80 { width: 80%; }
+.width-90 { width: 90%; }
+.width-100 { width: 100%; }
 .expiry-cell { display: flex; align-items: center; gap: 7px; }
 .expiry-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px #f9e8e4; }
 .expiry-muted { color: #a99e96; }
